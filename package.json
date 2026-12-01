@@ -1,0 +1,97 @@
+{
+  "name": "dsh-wish-bubble",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "启动问候气泡：玻璃质感弹窗 + 节气/节日背景卡 + 时段祝福 + 摇签预言 + 可编辑身份卡 + 日程提醒。Startup greeting bubble for DeepSeek Harness with solar-term/festival cards, time-of-day blessings, a Guanyin oracle draw, an editable identity card and reminders.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "build.mjs",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "src",
+    "docs/DETAIL.md",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+    }
+  },
+  "dshhub": {
+    "schemaVersion": 1,
+    "displayName": "许愿气泡",
+    "summary": "启动时弹出一枚玻璃气泡：按节气/节日换背景卡与祝福，按时段换问候，可摇一支观音签，身份卡可改，还能登记生日会议并提前提醒。",
+    "categories": [
+      "Web UI",
+      "生活"
+    ],
+    "surfaces": [
+      "web"
+    ],
+    "capabilities": {
+      "provides": [
+        "greeting-bubble",
+        "solar-term-festival-cards",
+        "fortune-draw",
+        "identity-card",
+        "event-reminders",
+        "agent-tools"
+      ]
+    },
+    "permissions": {
+      "network": []
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QN-dsh/dsh-wish-bubble.git"
+  },
+  "homepage": "https://github.com/QN-dsh/dsh-wish-bubble#readme",
+  "bugs": {
+    "url": "https://github.com/QN-dsh/dsh-wish-bubble/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "greeting",
+    "solar-term",
+    "festival",
+    "fortune",
+    "glassmorphism",
+    "web-ui",
+    "reminder"
+  ],
+  "author": "QN-dsh (https://github.com/QN-dsh)",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node --check client.js",
+    "test": "node test/host.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

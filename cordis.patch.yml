@@ -1,0 +1,5 @@
+# dsh-wish-bubble — 启动问候气泡
+# 纯前端插件：Host 侧只有一个空 apply，界面全部走 Web UI 的 shell.overlay 层。
+- insert:
+    - id: wish-bubble
+      name: dsh-wish-bubble

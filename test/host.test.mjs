@@ -1,0 +1,190 @@
+/**
+ * 宿主半边（index.js）的离线冒烟测试。
+ *
+ * 不启动真实 DSH：用假 ctx 收集 tools / webServer / systemPrompt 的注册，
+ * 再用一个与 dsh-host-webserver 语义一致的分发器（exact 优先，然后最长前缀，
+ * 前缀匹配要求 url === path 或 url.startsWith(path + '/')）来打路由。
+ *
+ * 运行：node test/host.test.mjs
+ */
+
+import { Readable } from 'node:stream'
+import os from 'node:os'
+import path from 'node:path'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+
+const TMP_STORE = path.join(os.tmpdir(), 'dsh-wish-bubble-test-' + process.pid + '.json')
+process.env.DSH_WISH_BUBBLE_STORE = TMP_STORE
+try { fs.rmSync(TMP_STORE, { force: true }) } catch { /* ignore */ }
+
+const { apply } = await import('../index.js')
+
+/* ── 假 ctx ─────────────────────────────────────────────── */
+
+const tools = []
+const routes = []
+const sections = []
+
+const svc = {
+  tools: { register: (def) => { tools.push(def); return () => {} } },
+  webServer: { register: (route) => { routes.push(route); return () => {} } },
+  systemPrompt: { section: (sec) => { sections.push(sec); return () => {} } },
+}
+
+const ctx = {
+  get: (name) => svc[name],
+  inject(names, cb) { cb(ctx); return () => {} },
+  effect(fn) { return fn() },
+  on() { return () => {} },
+}
+
+const dispose = apply(ctx)
+assert.equal(typeof dispose, 'function', 'apply 要返回清理函数')
+
+/* ── 路由分发器（与真实实现同语义） ─────────────────────── */
+
+function dispatch(url, { method = 'GET', headers = {}, body = null } = {}) {
+  const pathname = url.split('?')[0]
+  const exact = routes.find((r) => r.kind === 'exact' && r.path === pathname)
+  let route = exact
+  if (!route) {
+    const prefixes = routes
+      .filter((r) => r.kind === 'prefix')
+      .sort((a, b) => b.path.length - a.path.length)
+    for (const p of prefixes) {
+      if (pathname === p.path || pathname.startsWith(p.path + '/')) { route = p; break }
+    }
+  }
+  if (!route) return Promise.resolve({ code: 404, body: '', headers: {} })
+
+  const chunks = []
+  const req = Readable.from(body == null ? [] : [Buffer.isBuffer(body) ? body : Buffer.from(body)])
+  req.method = method
+  req.url = url
+  req.headers = headers
+
+  return new Promise((resolve) => {
+    const res = {
+      writeHead(code, hdrs) { this.code = code; this.headers = hdrs || {} },
+      end(buf) { resolve({ code: this.code, body: buf == null ? '' : String(buf), headers: this.headers || {} }) },
+    }
+    Promise.resolve(route.handler(req, res)).catch((e) => resolve({ code: 500, body: String(e), headers: {} }))
+  })
+}
+
+/* ── 断言：注册项 ───────────────────────────────────────── */
+
+const toolNames = tools.map((t) => t.name).sort()
+assert.deepEqual(toolNames, [
+  'wish_event_add', 'wish_event_remove', 'wish_event_update', 'wish_events_list', 'wish_today',
+])
+for (const t of tools) {
+  assert.ok(t.description && t.description.length > 8, t.name + ' 缺少 description')
+  assert.equal(typeof t.parameters, 'object', t.name + ' 缺少 parameters schema')
+  assert.equal(typeof t.execute, 'function', t.name + ' 缺少 execute')
+  assert.equal(typeof t.output?.render, 'function', t.name + ' 缺少 output.render')
+}
+
+const exactPaths = routes.filter((r) => r.kind === 'exact').map((r) => r.path).sort()
+assert.deepEqual(exactPaths, ['/wish-bubble/art.json', '/wish-bubble/events'])
+assert.deepEqual(routes.filter((r) => r.kind === 'prefix').map((r) => r.path), ['/wish-bubble/art'],
+  '前缀路由必须是 /wish-bubble/art（末尾不能带 /）')
+
+assert.equal(sections.length, 1)
+assert.equal(sections[0].name, 'wish-bubble.today')
+assert.equal(sections[0].order, 880)
+const promptText = typeof sections[0].text === 'function' ? sections[0].text() : sections[0].text
+assert.ok(promptText.includes('今天'), '系统提示段要包含今天的日期')
+
+/* ── 断言：wish_today ───────────────────────────────────── */
+
+const today = await tools.find((t) => t.name === 'wish_today').execute({}, {})
+for (const key of ['date', 'weekday', 'lunar', 'ganzhi', 'season', 'slot', 'jieqiNext', 'festivalNext']) {
+  assert.ok(key in today, 'wish_today 缺少字段 ' + key)
+}
+assert.match(today.date, /^\d{4}-\d{2}-\d{2}$/)
+
+/* ── 断言：events 路由 ──────────────────────────────────── */
+
+let r = await dispatch('/wish-bubble/events')
+assert.equal(r.code, 200)
+assert.ok(Array.isArray(JSON.parse(r.body).events))
+
+// 跨站写入被拒
+r = await dispatch('/wish-bubble/events', {
+  method: 'POST',
+  headers: { origin: 'https://evil.example', host: '127.0.0.1:1234' },
+  body: JSON.stringify({ events: [] }),
+})
+assert.equal(r.code, 403)
+
+// 非法 JSON
+r = await dispatch('/wish-bubble/events', {
+  method: 'POST', headers: { host: '127.0.0.1:1234' }, body: '{oops',
+})
+assert.equal(r.code, 400)
+
+// 超大 body
+r = await dispatch('/wish-bubble/events', {
+  method: 'POST', headers: { host: '127.0.0.1:1234' }, body: 'x'.repeat(300 * 1024),
+})
+assert.equal(r.code, 413)
+
+// 同源写入 → 落盘 → 再读回
+const sample = [
+  { title: '验收会', date: '2026-12-05', time: '15:00', kind: 'meeting', lead: 2 },
+  { title: '生日', date: '1990-06-01', kind: 'birthday', yearly: true },
+]
+r = await dispatch('/wish-bubble/events', {
+  method: 'POST', headers: { host: '127.0.0.1:1234' }, body: JSON.stringify({ events: sample }),
+})
+assert.equal(r.code, 200)
+const saved = JSON.parse(r.body).events
+assert.equal(saved.length, 2)
+assert.equal(saved[0].title, '验收会')
+assert.equal(saved[0].lead, 2)
+assert.equal(saved[1].yearly, true)
+assert.ok(fs.existsSync(TMP_STORE), '数据文件应写进 DSH_WISH_BUBBLE_STORE')
+
+r = await dispatch('/wish-bubble/events')
+assert.equal(JSON.parse(r.body).events.length, 2)
+
+// 405
+r = await dispatch('/wish-bubble/events', { method: 'DELETE' })
+assert.equal(r.code, 405)
+assert.equal(JSON.parse(r.body).ok, false)
+
+/* ── 断言：art 路由 ────────────────────────────────────── */
+
+r = await dispatch('/wish-bubble/art.json')
+assert.equal(r.code, 200)
+const artList = JSON.parse(r.body)
+assert.ok(artList.jieqi.includes('冬至'), 'art.json 应包含节气图')
+assert.ok(artList.fest.includes('中秋节'), 'art.json 应包含节日图')
+assert.equal(artList.jieqi.length, 24)
+assert.equal(artList.fest.length, 29)
+
+r = await dispatch('/wish-bubble/art/fest/' + encodeURIComponent('中秋节') + '.webp')
+assert.equal(r.code, 200)
+assert.ok(r.body.length > 1000, '图片应有内容')
+
+// 目录穿越 / 越界 / 缺图
+for (const bad of [
+  '/wish-bubble/art/..%2F..%2Fpackage.json',
+  '/wish-bubble/art/jieqi/%2e%2e%2f%2e%2e%2fpackage.json',
+  '/wish-bubble/art/other/冬至.webp',
+  '/wish-bubble/art/jieqi/不存在.webp',
+]) {
+  r = await dispatch(bad)
+  assert.equal(r.code, 404, '应 404: ' + bad)
+}
+
+/* ── 断言：清理 ────────────────────────────────────────── */
+
+assert.equal(typeof dispose(), 'undefined')
+
+try { fs.rmSync(TMP_STORE, { force: true }) } catch { /* ignore */ }
+console.log('✓ host.test: 5 tools / 2 exact routes / 1 prefix route / 1 prompt section')
+console.log('✓ events route: GET 200, 403 cross-origin, 400 bad json, 413 too large, 405 method')
+console.log('✓ art route: art.json 200 (24+29), webp 200, traversal/unknown 404')

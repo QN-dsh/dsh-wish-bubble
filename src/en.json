@@ -1,0 +1,679 @@
+{
+  "names": {
+    "jieqi": {
+      "小寒": "Minor Cold",
+      "大寒": "Major Cold",
+      "立春": "Start of Spring",
+      "雨水": "Rain Water",
+      "惊蛰": "Awakening of Insects",
+      "春分": "Spring Equinox",
+      "清明": "Pure Brightness",
+      "谷雨": "Grain Rain",
+      "立夏": "Start of Summer",
+      "小满": "Grain Buds",
+      "芒种": "Grain in Ear",
+      "夏至": "Summer Solstice",
+      "小暑": "Minor Heat",
+      "大暑": "Major Heat",
+      "立秋": "Start of Autumn",
+      "处暑": "End of Heat",
+      "白露": "White Dew",
+      "秋分": "Autumn Equinox",
+      "寒露": "Cold Dew",
+      "霜降": "Frost's Descent",
+      "立冬": "Start of Winter",
+      "小雪": "Minor Snow",
+      "大雪": "Major Snow",
+      "冬至": "Winter Solstice"
+    },
+    "fest": {
+      "春节": "Spring Festival",
+      "元宵节": "Lantern Festival",
+      "龙抬头": "Longtaitou (Dragon Head Raising Day)",
+      "上巳节": "Shangsi Festival",
+      "清明节": "Qingming Festival",
+      "端午节": "Dragon Boat Festival",
+      "七夕节": "Chinese Valentine's Day",
+      "中秋节": "Mid-Autumn Festival",
+      "重阳节": "Double Ninth Festival",
+      "寒衣节": "Winter Clothing Festival",
+      "下元节": "Xiayuan Festival",
+      "腊八节": "Laba Festival",
+      "小年": "Little New Year",
+      "除夕": "Chinese New Year's Eve",
+      "元旦": "New Year's Day",
+      "情人节": "Valentine's Day",
+      "妇女节": "International Women's Day",
+      "愚人节": "April Fools' Day",
+      "劳动节": "Labor Day",
+      "青年节": "Youth Day",
+      "母亲节": "Mother's Day",
+      "父亲节": "Father's Day",
+      "儿童节": "Children's Day",
+      "教师节": "Teachers' Day",
+      "国庆节": "National Day",
+      "平安夜": "Christmas Eve",
+      "圣诞节": "Christmas Day",
+      "感恩节": "Thanksgiving",
+      "植树节": "Arbor Day"
+    }
+  },
+  "blessings": {
+    "jieqi": {
+      "小寒": {
+        "line": "North wind wears thin, and the first ice flowers open on the window.",
+        "bless": "When the cold gets into your bones, leave yourself one stove's worth of warmth."
+      },
+      "大寒": {
+        "line": "River ice holds solid, and long icicles hang from the eaves.",
+        "bless": "In the coldest few days of the year, let your days run a little slower than usual."
+      },
+      "立春": {
+        "line": "East wind loosens the ground, and grass shoots push the soil open.",
+        "bless": "Whatever grows under the ground takes its time, and so can you."
+      },
+      "雨水": {
+        "line": "Rain falls at a slant, the gutter drips, and the soil goes soft.",
+        "bless": "The sky turns damp, so keep your heart dry; when the wet settles in, sit in the sun."
+      },
+      "惊蛰": {
+        "line": "Thunder rolls low, and the insects turn over in the soil.",
+        "bless": "On the day thunder wakes the world, may you wake just as cleanly."
+      },
+      "春分": {
+        "line": "Daylight and dark stand even, and swallows settle on the clothesline.",
+        "bless": "The season holds its balance, and may you find your own."
+      },
+      "清明": {
+        "line": "Far hills wash green in the rain, and willows dip to the water.",
+        "bless": "Some missing needs no words; the wind will carry it for you."
+      },
+      "谷雨": {
+        "line": "New tea unfurls in the cup, and rice seedlings drink their fill.",
+        "bless": "At the last rain of spring, may you have tea and a quiet hour."
+      },
+      "立夏": {
+        "line": "Locust blossoms scent the street, and short sleeves finally go outside.",
+        "bless": "Summer begins lightly, and may you begin it lightly too."
+      },
+      "小满": {
+        "line": "Wheat grains fill with milk, and wind turns the field pale gold.",
+        "bless": "A little fullness is enough; not everything has to be filled to the brim."
+      },
+      "芒种": {
+        "line": "Bearded wheat waits to be cut, and the paddy waits for seedlings.",
+        "bless": "However busy you get, remember water; you matter more than the wheat."
+      },
+      "夏至": {
+        "line": "Sunlight stretches to its longest, and cicadas ring from noon to evening.",
+        "bless": "On the longest day of the year, may your good mood run just as long."
+      },
+      "小暑": {
+        "line": "Lotus opens across half the pond, and wind lifts water drops.",
+        "bless": "The heat has only started; lay out the cool mat and drink a few more glasses."
+      },
+      "大暑": {
+        "line": "Cicadas are loudest today, and clouds pile into mountains far off.",
+        "bless": "Heat taken to its end turns into autumn, so it is fine to go slow."
+      },
+      "立秋": {
+        "line": "One plane-tree leaf comes down in the night, and the street goes quiet.",
+        "bless": "The heat has not left yet, but your autumn is already on its way."
+      },
+      "处暑": {
+        "line": "Heat loosens its hold, and the evening wind carries its first cool.",
+        "bless": "You made it through the hottest stretch, and better weather waits after this."
+      },
+      "白露": {
+        "line": "Dew gathers on the grass and lights up at first morning touch.",
+        "bless": "The air turns cool, so add a layer; do not roll your eyes at an old line."
+      },
+      "秋分": {
+        "line": "Osmanthus hangs in the evening air, and the day divides evenly again.",
+        "bless": "Harvests come at different times, and your share is on the way."
+      },
+      "寒露": {
+        "line": "Cold dew stings the skin, and chrysanthemums open along the wall.",
+        "bless": "The chill deepens day by day, and may you stay gentle with yourself."
+      },
+      "霜降": {
+        "line": "Frosty night air sets in, and persimmons hang red at the branch ends.",
+        "bless": "The frost is heavy now, so may you hold something sweet and something warm."
+      },
+      "立冬": {
+        "line": "Wind sweeps leaves to the wall, and the stove is lit.",
+        "bless": "Winter is here, so may you have hot soup and a room with the light on."
+      },
+      "小雪": {
+        "line": "Thin snow grains fall on dry grass and disappear.",
+        "bless": "A light snow covers very little, but may your heart stay warm."
+      },
+      "大雪": {
+        "line": "Snow bends the bamboo, and each step sinks with a crunch.",
+        "bless": "Snow falls without a sound, so may someone sit with you through the quiet."
+      },
+      "冬至": {
+        "line": "Night reaches its deepest, and frost on the glass grows into branches.",
+        "bless": "However long the night, it passes; may you put your mind to rest and sleep."
+      }
+    },
+    "festivals": {
+      "春节": {
+        "line": "Firecrackers stop, and the new red couplets on the door stay bright.",
+        "bless": "The new year need not go smoothly in every way, as long as you keep your footing."
+      },
+      "元宵节": {
+        "line": "Lantern riddles line the corridor, and rice balls rise in the pot.",
+        "bless": "When the noise dies down, may there still be one light left on your way home."
+      },
+      "龙抬头": {
+        "line": "On the second day of the second month, the dragon's horns rise in the east.",
+        "bless": "On the day the dragon lifts its head, may everything you want to start find a beginning."
+      },
+      "上巳节": {
+        "line": "Shepherd's purse blooms on the third day of the third month, and spring clothes are washed by the river.",
+        "bless": "The spring light is just right, so take yourself outside while the day is still young."
+      },
+      "清明节": {
+        "line": "Gravestones take the rain, and the grass along the field ridges shines.",
+        "bless": "The people you miss live on inside you; may today be quiet in your heart."
+      },
+      "端午节": {
+        "line": "Mugwort hangs above the door, and drums roll across the river.",
+        "bless": "May your days be like a rice dumpling: wrapped tight, and sweet through and through."
+      },
+      "七夕节": {
+        "line": "Grapevines give shade, and the Milky Way lies across the sky.",
+        "bless": "Someone waits across a river that wide, so your turn will also come."
+      },
+      "中秋节": {
+        "line": "Moonrise clears the rooftops, and fruit is laid out in the yard.",
+        "bless": "The moon has its full nights, so may someone sit down and eat with you."
+      },
+      "重阳节": {
+        "line": "Hill wind runs cooler than town wind, and a sprig of dogwood turns red.",
+        "bless": "May you still climb the hill with ease, and call home a little more often."
+      },
+      "寒衣节": {
+        "line": "Wind picks up, someone burns paper at the corner, and ash flies like moths.",
+        "bless": "The cold has come, so may the people you care for stay warm, and so may you."
+      },
+      "下元节": {
+        "line": "River lanterns drift out one by one on the fifteenth of the tenth month.",
+        "bless": "May the lantern that floats away carry off whatever sits heavy in your heart."
+      },
+      "腊八节": {
+        "line": "Laba porridge simmers all night, and steam from the stove fogs the window.",
+        "bless": "May this bowl of hot porridge hold off the whole winter's cold."
+      },
+      "小年": {
+        "line": "Stove candy sticks to your teeth, and the broom digs dust from every corner.",
+        "bless": "Sweep the dust and the mind too; may the new year sit lighter on you."
+      },
+      "除夕": {
+        "line": "Last meal of the old year, and bowls and chopsticks crowd the table.",
+        "bless": "Old accounts are closed tonight; may the new year let you sleep soundly."
+      },
+      "元旦": {
+        "line": "Calendar turns its first page, and the day breaks late.",
+        "bless": "The new page is blank, so may you write down everything you want to."
+      },
+      "情人节": {
+        "line": "Roses outside the flower shop spill onto the sidewalk.",
+        "bless": "May you be treated with care, and not forget to treat yourself with care."
+      },
+      "妇女节": {
+        "line": "White magnolias open in March, and the wind still carries a chill.",
+        "bless": "May you be treated well, and always keep the nerve to say no."
+      },
+      "愚人节": {
+        "line": "April's first rain soaks every joke through, and nobody minds much.",
+        "bless": "What is said today need not count, and may your honest heart stay unplayed."
+      },
+      "劳动节": {
+        "line": "First day of May, and wind blows catkins everywhere.",
+        "bless": "One day off is not laziness, and may the work you do be seen."
+      },
+      "青年节": {
+        "line": "May wind runs warm, and someone plays ball until dark.",
+        "bless": "May that drive in you stay sharp, and not be worn down by the days."
+      },
+      "母亲节": {
+        "line": "Carnations fill the flower stands on the second Sunday of May.",
+        "bless": "May you get the chance to hold her properly, and may the years be kind to her."
+      },
+      "父亲节": {
+        "line": "June afternoons run long, and tree shade moves toward the wall.",
+        "bless": "May you one day sit down with him and share a proper drink."
+      },
+      "儿童节": {
+        "line": "Paper pinwheels stand along the sandpit on the June playground.",
+        "bless": "May the child inside you still come out to play now and then."
+      },
+      "教师节": {
+        "line": "September wind moves through the hallway, and chalk dust settles on the desk.",
+        "bless": "May the words that once sounded like nagging finally make sense now."
+      },
+      "国庆节": {
+        "line": "Red flags line the street on the first day of October.",
+        "bless": "The holiday is long enough, so may you get to one thing you have wanted to do."
+      },
+      "平安夜": {
+        "line": "Street lights stay on late, and apples sit wrapped in colored paper.",
+        "bless": "Peace to you this evening, and to every evening that follows."
+      },
+      "圣诞节": {
+        "line": "Pine tree in the window lights up, and fine snow drifts down the street.",
+        "bless": "It is fine if the bustle belongs to others, as long as you are comfortable."
+      },
+      "感恩节": {
+        "line": "Late November frost presses the grass flat against the ground.",
+        "bless": "May you remember the people who helped you, and be remembered by them too."
+      },
+      "植树节": {
+        "line": "March twelfth brings a spade of fresh soil and a sapling standing straight.",
+        "bless": "What is planted will grow, and may your patience also come to harvest."
+      }
+    },
+    "seasons": {
+      "spring": [
+        {
+          "line": "New leaves open on the pothos, and sunlight slants across the sill.",
+          "bless": "May your worries unfold slowly, the way these new leaves do."
+        },
+        {
+          "line": "Apricot blossom covers the tree downstairs, and wind brings petals down.",
+          "bless": "The flowers opened all at once, and may surprises like that find you."
+        },
+        {
+          "line": "Turned soil scents the air, and swallows fly low over the roofs.",
+          "bless": "May clean weather like this look after you for the whole day."
+        },
+        {
+          "line": "Quilt on the balcony puffs up like a cloud come down to rest.",
+          "bless": "Tonight you will sleep under the smell of the sun, so sleep well."
+        },
+        {
+          "line": "Spring bamboo shoots pile up at the market, still flecked with mud.",
+          "bless": "Fresh things are best eaten early, and so is a good mood."
+        },
+        {
+          "line": "Kite hangs in the treetops, and the child holding the string laughs.",
+          "bless": "May your happiness run like that string, longer the more you let it out."
+        },
+        {
+          "line": "Willow catkins drift everywhere, and cyclists ride with narrowed eyes.",
+          "bless": "May the thoughts that drift around you settle down before long."
+        },
+        {
+          "line": "Dusk wind loses its chill, and more people come out to walk.",
+          "bless": "May you get outside more often and make the spring your own."
+        }
+      ],
+      "summer": [
+        {
+          "line": "Watermelon floats in a basin, and the fan turns all afternoon.",
+          "bless": "However heavy the heat, leave yourself one glass of something cold."
+        },
+        {
+          "line": "One o'clock brings no wind at all, and tree shadows shrink to your feet.",
+          "bless": "May you find shade when it is hot, and a seat when you are tired."
+        },
+        {
+          "line": "Rain arrives all at once, and people crowd under the eaves.",
+          "bless": "May every sudden rain find you an eave, and may you always have somewhere to go."
+        },
+        {
+          "line": "Lotus fills the pond with blooms, and frogs call past midnight.",
+          "bless": "May summer bring you a cool mat and someone to tell stories with."
+        },
+        {
+          "line": "Fridge door opens and closes, and a pot of mung bean soup cools.",
+          "bless": "Take the cold in moderation; the evening wind always comes around."
+        },
+        {
+          "line": "Sheets dry pale on the rooftop, and the sun is bright enough to dazzle.",
+          "bless": "May everything the sun touches come out clean, your heart included."
+        },
+        {
+          "line": "Food stalls go up, and the smell of spicy crayfish drifts down the street.",
+          "bless": "After dark, may a hot meal always be waiting for you somewhere."
+        },
+        {
+          "line": "Warmth holds past midnight, and the fan runs until morning.",
+          "bless": "On a night of poor sleep, may tomorrow give you a steadier one."
+        }
+      ],
+      "autumn": [
+        {
+          "line": "Mornings and evenings turn cool, and shirts on the balcony dry fast.",
+          "bless": "When you add a layer, may you also add a little appetite."
+        },
+        {
+          "line": "Pomegranates split open, and the seeds shine red inside.",
+          "bless": "May your harvest be small but every seed of it sweet."
+        },
+        {
+          "line": "Golden grain covers the drying yard, and chaff rises on the wind.",
+          "bless": "May your hard work echo back to you, even if only softly."
+        },
+        {
+          "line": "Sweet potatoes turn in the roaster, and the smell reaches the corner.",
+          "bless": "When the weather cools, one hot bite can bring a whole day back."
+        },
+        {
+          "line": "Ginkgo leaves are half yellow, and they crunch underfoot.",
+          "bless": "May every place you pass through hold color as good as this."
+        },
+        {
+          "line": "Evening sky stands very high, and wild geese fly south in a V.",
+          "bless": "What should leave will leave, so may you carry no regrets about it."
+        },
+        {
+          "line": "Extra blanket goes on the bed, and insects at night grow sparse.",
+          "bless": "May you sleep deep at night and dream light."
+        },
+        {
+          "line": "Roasted chestnuts leave the pan, the bag is hot, and the wind smells sweet.",
+          "bless": "With something warm in your hands, the heart has less reason to worry."
+        }
+      ],
+      "winter": [
+        {
+          "line": "Scarf goes around twice, and the wind still finds a way in.",
+          "bless": "May you go out into warmth and come home to a light."
+        },
+        {
+          "line": "Washed clothes hang indoors, and three days later they are still damp.",
+          "bless": "May your hands stay warm through the winter, from the first cold to the last."
+        },
+        {
+          "line": "Hot pot broth rolls, and the window fogs over white.",
+          "bless": "When you are cold, may someone always call you over to eat."
+        },
+        {
+          "line": "Night road lies quiet, and the white of your breath drifts away slowly.",
+          "bless": "May a small light burn inside you when you walk the night road."
+        },
+        {
+          "line": "Room stove burns bright, and the kettle lid ticks softly.",
+          "bless": "May you have a corner of your own where no one can bother you."
+        },
+        {
+          "line": "Wintersweet opens with a faint scent, just past the wall.",
+          "bless": "May you catch it as you pass, and stop for a moment."
+        },
+        {
+          "line": "Orange peel on the radiator warms the room with a faint sweetness.",
+          "bless": "May the cold you gather by day come back warm at night."
+        },
+        {
+          "line": "Snow glows under the streetlight, and walking alone is not so bad.",
+          "bless": "When the cold gets to you, may someone put their coat around your shoulders."
+        }
+      ]
+    }
+  },
+  "timebless": {
+    "morning": {
+      "spring": [
+        "Open the window a crack; the spring wind fills the curtain like a sail.",
+        "Willow branches downstairs have gone soft, and walking past stirs a little breeze.",
+        "One layer less is enough this morning; the wind has turned gentle.",
+        "Steam from the breakfast stall mixes with flower scent at the corner.",
+        "Overnight rain left the bricks downstairs wet, and the air smells clean.",
+        "Bedding is out on the balcony; turn it over once before you leave."
+      ],
+      "summer": [
+        "Day breaks early and the cicadas are still quiet, so open the window first.",
+        "Fan ran half the night, yet the morning does not feel cool.",
+        "Sun is already hot when it rises, so take the umbrella.",
+        "Drink a bowl of mung bean soup from the fridge before you head out.",
+        "Shade under the trees beats indoors, and it is worth standing a moment longer.",
+        "Short sleeves dried overnight but still feel damp this morning."
+      ],
+      "autumn": [
+        "Air is cool this morning, so carry your jacket over your arm.",
+        "Osmanthus is open, and the whole street smells of that sweet warmth.",
+        "Doorstep gathers leaves again; sweep once, and more fall before noon.",
+        "Covers hold the autumn chill, so allow yourself five more minutes.",
+        "Persimmons sit on the windowsill, and they taste best once sun-softened.",
+        "Dew still clings to the grass, and your shoes will be wet in a minute."
+      ],
+      "winter": [
+        "Alarm has rung twice, and outside the covers it is too cold to move.",
+        "Frost has formed on the glass; one finger drawn across it melts a line.",
+        "Two loops of scarf at the door, and the wind still gets through.",
+        "Kettle has just boiled, so pour a cup and hold it in both hands.",
+        "Darkness still holds, and the streetlights go off a little later than yesterday.",
+        "Here is hoping the wind bites a little less this morning."
+      ]
+    },
+    "afternoon": {
+      "spring": [
+        "Spring makes you sleepy, so rest your head on the desk before you carry on.",
+        "Flowers outside are at their best, and after sitting long you want to stand at the door.",
+        "Warmth has arrived, and the sweater is starting to feel too heavy.",
+        "A warm breeze comes through the window and turns a page of your paper.",
+        "Hope the tea on your desk stays hot and the flowers outside stay open.",
+        "Willow catkins drift onto the sill, and the afternoon light is soft."
+      ],
+      "summer": [
+        "Afternoon sun is at its worst, so stay in if you can.",
+        "Cicadas go on and on in the trees until you start to nod.",
+        "One glass of ice water, and the sweating slowly stops.",
+        "Sitting in shade beats air conditioning, even for a short while.",
+        "Every rain you meet should find an umbrella already in your bag.",
+        "Long is the day, so there is no need to finish everything at once."
+      ],
+      "autumn": [
+        "Chill has come into the afternoon wind, so the jacket goes on the chair back.",
+        "Sky is high, the clouds move slowly, and one look is enough to drift off.",
+        "Tea cools faster now, so drink it while it is still hot.",
+        "Osmanthus drifts up from downstairs, sweet enough to be almost too much.",
+        "Dry air cracks your lips, so remember to drink water.",
+        "Autumn light runs short, so take the work in front of you one piece at a time."
+      ],
+      "winter": [
+        "Afternoon stays raw and cold, and only warm hands on the radiator help.",
+        "Winter darkens early, and by four the window already looks like evening.",
+        "Second refill of hot water keeps your hands warm a while longer.",
+        "Wind outside is strong, so wrap the scarf tight before you go out.",
+        "Clothes drying indoors are still damp, so wait for a clear day.",
+        "Heating dries the air, so set a bowl of water in the corner."
+      ]
+    },
+    "evening": {
+      "spring": [
+        "Wind is warm when work ends, and the walk home does not feel far.",
+        "Light still holds, and people are already walking downstairs.",
+        "After dinner, step outside for a walk; the flowers can be smelled.",
+        "Spring rain comes without warning, and a stretch under the umbrella is fine.",
+        "Laundry from the line comes back carrying the smell of the wind.",
+        "Bamboo shoots on your table should still be steaming when you get in."
+      ],
+      "summer": [
+        "Daylight lingers late, and it is still light after dinner.",
+        "Night market is up, and the smell of grilled skewers travels far.",
+        "Shower first, and the heat finally lets go of your skin.",
+        "Evening wind is warm, and sitting downstairs beats going back up.",
+        "Cut the chilled watermelon in half and eat it with a spoon.",
+        "How about a walk around the block now that the cicadas have quieted?"
+      ],
+      "autumn": [
+        "Autumn wind picks up, and the streetlights are already on when work ends.",
+        "Cold has come into the wind, so put your jacket on for the ride home.",
+        "Evening is cool, so simmer a pot of soup and let the room warm up.",
+        "Piles of leaves line the road, and each step over them cracks.",
+        "Walk one stretch of road and the osmanthus finds you.",
+        "Peeled persimmons sit on the sill, waiting to turn sweet in their own time."
+      ],
+      "winter": [
+        "Fully dark when you leave, and snow grains drift under the streetlight.",
+        "Turn the heat on first thing at home, and hang your coat on the chair back.",
+        "Soak your feet in hot water, and the day's cold finally drains away.",
+        "Noodles are ready, and steam has fogged the window white.",
+        "Let the cold stay outside when you push the door open.",
+        "Scarf and hat come off and go on the hook behind the door."
+      ]
+    },
+    "night": {
+      "spring": [
+        "Night is a little cool, and the quilt comes up to your shoulders.",
+        "Frogs call outside; listen for a moment, is summer almost here?",
+        "Rain stopped a while ago, and the eaves are still dripping.",
+        "Willow catkins catch on the screen, and one gust takes them off again.",
+        "Sleep is shallow in spring; if you wake, do not reach for your phone.",
+        "Quilt smells of spring sun, so close your eyes."
+      ],
+      "summer": [
+        "Heat stays in the night, and sleep only comes with the fan on your face.",
+        "Cicadas have stopped, and only the fridge hums in the room.",
+        "Cool from your shower is just right for sleep, even with the heat.",
+        "Tonight's sleep should be steadier than this hot weather.",
+        "Water on the nightstand stays cold, for a sip at midnight.",
+        "If the heat keeps you up, do not lie there; sit up for a while."
+      ],
+      "autumn": [
+        "Blanket needs another layer, and the night cools fast.",
+        "Insects have thinned out, so leave the window less open tonight.",
+        "Through the window crack comes osmanthus, faint and sweet.",
+        "Indoors the air is very dry, so leave a glass of water by the bed.",
+        "You may wake in the autumn night and still fall back asleep.",
+        "Warm the bed a while first, and sleep once your feet are hot."
+      ],
+      "winter": [
+        "Bed is cold, so put in the hot water bottle; warm feet bring sleep.",
+        "Ice flowers have formed on the window, and watching them makes you drowsy.",
+        "Radiator is still warm, and the room is quiet enough to hear water.",
+        "Snow falls on the windowsill without making a sound.",
+        "Set tomorrow's scarf on the chair back before bed.",
+        "Off goes the light, and only the low hum of the radiator is left."
+      ]
+    }
+  },
+  "eventbless": {
+    "birthday": [
+      {
+        "line": "The flower on the windowsill opened one more bloom today.",
+        "bless": "May you spend this year in the shape you actually like."
+      },
+      {
+        "line": "Noodles roll in the pot, and the steam fogs up your glasses.",
+        "bless": "No need to grow up today; eat something hot first."
+      },
+      {
+        "line": "Calendar turns to this page, and its edge is a little curled.",
+        "bless": "May the days you remember be the ones when someone remembered you."
+      },
+      {
+        "line": "Candles on the cake flicker twice in the draft.",
+        "bless": "The wind is warm today, and you should be kept warm too."
+      },
+      {
+        "line": "One extra dish came out of the kitchen, still sizzling.",
+        "bless": "May this year hold less rushing and more of what you decide."
+      },
+      {
+        "line": "Mirror shows a face a little easier to like today.",
+        "bless": "Put the phone a little further away today and sit with yourself awhile."
+      },
+      {
+        "line": "Someone sent flowers early, and the card has no words on it.",
+        "bless": "May you be remembered, and remember to buy yourself a bunch too."
+      },
+      {
+        "line": "Road home tonight is brighter than it usually is.",
+        "bless": "May life treat you gently this year, in ways both large and small."
+      }
+    ],
+    "anniversary": [
+      {
+        "line": "Tree was planted that year, and now it stands above the sill.",
+        "bless": "May you both still remember why you set out together."
+      },
+      {
+        "line": "Old photographs come out of the drawer, their corners yellowed.",
+        "bless": "There is no hurry today; sit down and take a slow meal together."
+      },
+      {
+        "line": "Scarf in the drawer still carries the smell of that year.",
+        "bless": "May someone remember the hard parts of these years too."
+      },
+      {
+        "line": "Closet keeps that old shirt, too dear to throw out.",
+        "bless": "May the two of you take the days slower still, one after another."
+      },
+      {
+        "line": "Same street, same streetlights, walked again on a night like this.",
+        "bless": "After the arguing, may you still choose the same table to sit at."
+      }
+    ],
+    "meeting": [
+      {
+        "line": "Meeting room door is open, and the projector is not connected yet.",
+        "bless": "Look over the agenda first, so you are not reading it for the first time in the room."
+      },
+      {
+        "line": "Glass of water sits at the corner of the desk before it starts.",
+        "bless": "Lead with the conclusion, then the process, and skip the circles."
+      },
+      {
+        "line": "Light slants through the window onto three sets of papers.",
+        "bless": "Put your phone on silent, and give this one hour to this one room."
+      },
+      {
+        "line": "Clock at the end of the hall reads five minutes to.",
+        "bless": "Remember to drink water when the meeting ends, or your throat will dry."
+      },
+      {
+        "line": "Whiteboard still shows last time's writing, half erased and never finished.",
+        "bless": "Say what needs saying clearly, and let the rest go unexamined."
+      }
+    ],
+    "task": [
+      {
+        "line": "List runs long, and only a few things have been crossed out.",
+        "bless": "Take the hardest one first, and the rest of the day will feel lighter."
+      },
+      {
+        "line": "Lamp lights the desk, and half a page is still blank.",
+        "bless": "Do not try to do ten things at once; do one."
+      },
+      {
+        "line": "Dust has settled on the windowsill, and there has been no time.",
+        "bless": "Check your phone after the work is done, or the hours will slip away."
+      },
+      {
+        "line": "Package arrived three days ago and still sits by the door.",
+        "bless": "Remember to put the papers you need into your bag tonight."
+      },
+      {
+        "line": "Sun has set, and one more thing still hangs on your mind.",
+        "bless": "Whatever does not finish today can be picked up again tomorrow."
+      }
+    ],
+    "other": [
+      {
+        "line": "Moving day left cardboard boxes piled at the door.",
+        "bless": "May you sleep deeply on the first night in the new place."
+      },
+      {
+        "line": "Hospital hallway lights are a little too bright, and the hour is late.",
+        "bless": "Think of nothing else today, and get enough sleep."
+      },
+      {
+        "line": "Evening rain stopped, and you were waiting for a message.",
+        "bless": "May the answer, when it comes, be the one that lets you breathe."
+      },
+      {
+        "line": "Long-distance bus crosses fields that slide backward one by one.",
+        "bless": "May someone be waiting at the door when your stop comes."
+      },
+      {
+        "line": "Late-night kitchen still keeps one light on, long after the house is quiet.",
+        "bless": "May that light give you a little steadiness tonight."
+      }
+    ]
+  }
+}
