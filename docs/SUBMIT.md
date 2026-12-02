@@ -20,7 +20,7 @@
 
 给 Agent 也留了接口：`wish_today`、`wish_events_list`、`wish_event_add`、`wish_event_update`、`wish_event_remove` 五个工具可以直接读写日程，系统提示里还会带一句「今天是什么日子」，让它在干活时自然地提你一句。
 
-数据全部留在本机：身份卡在 `localStorage`，日程在 `~/.dsh/wish-bubble/events.json`，运行时不联网。
+数据全部留在本机：身份卡在 `localStorage`，日程在 `~/.dsh/wish-bubble/events.json`；运行期唯一的对外请求是公开天气接口（`wttr.in` 与中国天气网区县级页面接口，只发城市名或坐标、无 key、不发送任何个人信息，可用 `DSH_WISH_BUBBLE_NO_WEATHER=1` 关闭）。
 
 ## 分类建议
 
@@ -61,4 +61,4 @@ MIT（© 2026 QN-dsh）
 
 ## English blurb
 
-A glass-morphism greeting bubble for DeepSeek Harness. It greets you by time of day, reports the lunar date, solar terms and festivals with 53 locally generated background photos, offers a Guanyin oracle draw, keeps an editable identity card (name, avatar, title, signature) and reminds you of birthdays, anniversaries, meetings and to-dos — including `N`-days-ahead reminders. Five agent tools expose the calendar to the model so it can read and edit reminders conversationally. Everything stays local; no network at runtime. MIT.
+A glass-morphism greeting bubble for DeepSeek Harness. It greets you by time of day, reports the lunar date, solar terms and festivals with 53 locally generated background photos, offers a Guanyin oracle draw, keeps an editable identity card (name, avatar, title, signature) and reminds you of birthdays, anniversaries, meetings and to-dos — including `N`-days-ahead reminders. Five agent tools expose the calendar to the model so it can read and edit reminders conversationally. Your data stays local; the only outbound requests are public weather lookups (wttr.in / China Weather district pages) carrying just a city name or coordinates — no key, no personal data. MIT.

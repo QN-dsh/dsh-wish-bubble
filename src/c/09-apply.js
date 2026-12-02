@@ -150,7 +150,7 @@ var ui = {
 /* 控制台 / 其他插件可以这样拿：window.__dshWishBubble */
 if (!window.__dshWishBubble) {
   window.__dshWishBubble = {
-    version: '0.4.1',
+    version: '0.4.2',
     open: function () { ui.open() },
     close: function () { ui.close() },
     openIdentity: function () { ui.openIdentity() },

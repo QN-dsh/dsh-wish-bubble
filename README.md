@@ -7,7 +7,7 @@
 
 > 只在 Harness Web 界面生效（`platform: "web"`），数据全部留在本机：身份卡存 `localStorage`，日程存 `~/.dsh/wish-bubble/events.json`。唯一的对外请求是读你所在位置的天气（中国天气网区级站，境外回退 `wttr.in`，都无 key），不发任何本地数据，取不到就安静跳过。
 
-**English** — A glass-morphism greeting bubble for DeepSeek Harness: it greets you by time of day, shows the lunar date, solar terms and festivals, invites a Guanyin oracle draw, keeps an editable identity card, and reminds you of birthdays and meetings. It ships 53 locally generated seasonal/festival background photos. Everything stays on your machine (`localStorage` + `~/.dsh/wish-bubble/events.json`); no network calls at runtime. Install with `npx @deepseek-ai/dsh plugin --profile web add github:QN-dsh/dsh-wish-bubble` (the UI is bilingual: 中文 / English, switchable in the identity card).
+**English** — A glass-morphism greeting bubble for DeepSeek Harness: it greets you by time of day, shows the lunar date, solar terms and festivals, invites a Guanyin oracle draw, keeps an editable identity card, and reminds you of birthdays and meetings. It ships 53 locally generated seasonal/festival background photos. Everything stays on your machine (`localStorage` + `~/.dsh/wish-bubble/events.json`); the only outbound requests are public weather lookups (wttr.in / China Weather district pages) carrying just a city name or coordinates — no keys, nothing about you. Install with `npx @deepseek-ai/dsh plugin --profile web add github:QN-dsh/dsh-wish-bubble` (the UI is bilingual: 中文 / English, switchable in the identity card).
 
 
 ## 截图
@@ -51,7 +51,7 @@
 
 ## 安装
 
-需要 DeepSeek Harness（桌面版或 `dsh web`）+ Node 20+。
+需要 DeepSeek Harness（桌面版或 `dsh web`）+ Node 22.19+（或 24+）。
 
 **一行安装**（从 GitHub 直接装）：
 
@@ -79,7 +79,7 @@ plugin_manager action=install_bundle target=<克隆下来的目录绝对路径>
 | 项 | 要求 |
 | --- | --- |
 | DeepSeek Harness | 带 Web UI 的版本（`platform: "web"` 的插件才生效） |
-| Node | 20+ |
+| Node | `^22.19.0` 或 `>=24.0.0` |
 | 安装权限 | 宿主的 danger-full-access |
 | 网络 | 只有天气要联网：国内 `GET https://d1.weather.com.cn/sk_2d/<区县站号>.html`（需 Referer，无 key），境外/失败时回退 `GET https://wttr.in/<城市>?format=j1`；都不传本地数据，失败自动跳过。背景图走宿主本地路由 `/wish-bubble/art/`，不联网 |
 | 写入范围 | 只写 `~/.dsh/wish-bubble/events.json`，其余都在 `localStorage` |
@@ -250,20 +250,22 @@ build.mjs           把 src 拼成单文件 client.js（内联 JSON + 位图/SVG
 改完重建：
 
 ```bash
-node build.mjs          # → client.js（约 160 KB），自动语法检查
+node build.mjs          # → client.js（约 480 KB，含 4 张内联季节图），自动语法检查
 ```
 
 **跑测试**（离线，不需要启动 DSH）：
 
 ```bash
-npm test          # test/host.test.mjs：假 ctx 跑 5 个工具、3 条路由、系统提示段、读写与越权/穿越用例
+npm test          # 三套：host（5 工具 / 4 exact 路由 / 1 prefix 路由 / 提示段）
+                  # + geo（南北半球、极昼极夜、时段纠正）
+                  # + weather（种类判定、文案表、区级归一）
 ```
 重建后重启 DSH 生效（link 安装不需要重新 install）。
 
 ## 已知限制
 
 - **日历数据覆盖 2023–2046**（`calendar.json` 是构建期离线生成的静态表）。超出范围不会报错：节气/节日/农历退回「按季节」的卡，依旧可用。
-- **界面文案目前只有中文**；`locale/*.json` 只覆盖插件在「插件」页里的名称与简介。
+- **`locale/*.json` 只覆盖插件在「插件」页里的名称与简介**；界面文案本身走内置中英双语（`src/c/02b-i18n.js` + `src/en.json`，375 条英文）。
 - **需要 DSH Web 界面**（`dsh web` 或桌面版）。宿主没起来时，背景图会自动回落到打包在 `client.js` 里的当季图，其它功能照常。
 - **路由按站点根路径注册**（`/wish-bubble/events`、`/wish-bubble/art*`）。如果把 Harness 部署在子路径下，需要同步改 `index.js` 与 `src/c/04-motifs.js` 里的前缀。
 - **头像是 `localStorage` 里的图片**，因此限制在约 120 KB（客户端会先裁到 160×160 JPEG）；超出会提示换小图，不会静默失败。
@@ -281,6 +283,36 @@ npm test          # test/host.test.mjs：假 ctx 跑 5 个工具、3 条路由�
 
 同类别里也看过 [AIfarmer-001/dsh-today-fortune](https://github.com/AIfarmer-001/dsh-today-fortune)、[steventango/guan-yin-ling-qian](https://github.com/steventango/guan-yin-ling-qian)、[gyx205/guanyinlingqian-qoder](https://github.com/gyx205/guanyinlingqian-qoder)：它们的签文数据与 dsh-almanac 同源，取数据 + 自写界面比整包改造更省事。
 
+- **天气源**：`d1.weather.com.cn` 的 `sk_2d` 是**中国天气网的区县级页面接口，不是官方开放 API**，可能随时改版或失效；失效时自动回落到 `wttr.in`，两者都不可用就只显示「无天气」而不影响问候。
+- **地理定位**：点「定位到我」才会请求浏览器 geolocation，且只用于把坐标换算成最近城市；坐标只在本地与天气请求中使用，不上传（天气请求只发城市名或经纬度给上面两个天气服务）。
+
+## 权限与副作用
+
+安装前值得知道它到底动了什么：
+
+| 方面 | 实际情况 |
+| --- | --- |
+| Shell | 不执行任何命令 |
+| 文件 | 只读写 `~/.dsh/wish-bubble/` 下的 4 个 JSON（可用 `DSH_WISH_BUBBLE_STORE` 改位置） |
+| 网络 | 只访问 `wttr.in` 与 `d1.weather.com.cn`（公开天气，无 key，不发个人信息）；`DSH_WISH_BUBBLE_NO_WEATHER=1` 可全关 |
+| 浏览器 | 只在 `localStorage` 存界面状态与身份卡/日程缓存（键前缀 `dsh.wish-bubble.*`） |
+| DSH 路由 | `/wish-bubble/events`、`/wish-bubble/region`、`/wish-bubble/weather`、`/wish-bubble/art*`；写接口同源校验 + 256 KB 请求体上限 |
+| AI 工具 | 只暴露日程/日历读写（`wish_today` 等 5 个），改文件仅限上面的 `events.json` |
+| 遥测 | 无 |
+
+细节与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
+
+## 已验证版本
+
+| 项 | 版本 |
+| --- | --- |
+| DeepSeek Harness 桌面版 | 0.2.2-rc.5（Windows） |
+| Node | 24.x（DSH 自带运行时） |
+| 浏览器 | Chromium 内核（Edge/Chrome，桌面版内嵌 WebView 与 `dsh web` 均验证） |
+| 系统 | Windows 11（macOS/Linux 未实测，欢迎 issue 反馈） |
+
+已验证路径：GitHub 直装（`dsh plugin add github:…`）→ 重启宿主 → 开场弹窗、摇签、身份卡（含头像上传）、日程（含 AI 工具读写）、53 张专属图路由、区级天气与 AQI、中英切换。
+
 ## 许可
 
 MIT。见 `LICENSE`。

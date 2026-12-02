@@ -1,6 +1,6 @@
 {
   "name": "dsh-wish-bubble",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "启动问候气泡：玻璃质感弹窗 + 节气/节日背景卡 + 时段祝福 + 摇签预言 + 可编辑身份卡 + 日程提醒。Startup greeting bubble for DeepSeek Harness with solar-term/festival cards, time-of-day blessings, a Guanyin oracle draw, an editable identity card and reminders.",
   "main": "index.js",
@@ -22,10 +22,12 @@
     "docs/DETAIL.md",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^22.19.0 || >=24.0.0"
   },
   "dsh": {
     "bundle": {
