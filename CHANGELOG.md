@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.4.0 — 2026-12-02
+
+- **天气精确到区**：接入中国天气网**区级站**（`src/districts.json` 收 3221 个区县站号与坐标，89% 有坐标），按坐标就近匹配（>80km 不报区名），卡头可显示 `贵阳 · 南明`，并带 **AQI/PM2.5**（≥100 多一句空气提醒）。
+- **不再把「附近有雨」说成「正在下雨」**：`Patchy rain nearby` + 0mm 现在单独判为 `nearby`（「附近有雨」），只有真有降水量才算 `rain`；云量兜底出 `partly/cloud/clear`。
+- 数据源双链路：国内 `d1.weather.com.cn`（10 分钟缓存）→ 失败/境外回退 `wttr.in`（20 分钟缓存），都无 key、不发本地数据。
+- 宿主新增 `GET /wish-bubble/weather?lat=&lng=&precise=1`（先区县站、再 wttr 回退），`wish_today` 的天气也带 `aqi/station/source`。
+- 新增 `src/c/districts.json` 生成脚本 `_lab/gen-districts.py`（j.i8tq 城市树 + QWeather 城市表 join）。
+- 测试：`weather.test.mjs` 覆盖 10 种判定（含 nearby/附近有雨）、`host.test.mjs` 覆盖区级路由（mock fetch，precise→区名、非 precise 不报区名、境外→wttr）。
+
 ## 0.3.2 — 2026-12-02
 
 - **问候从天气出发**：卡头天气徽标（`🌧️ 9°` / 夜里 `🌙 0°`），正文加一行「天气观察 + 实用建议」，中英双语各自成文。

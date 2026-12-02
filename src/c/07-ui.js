@@ -135,6 +135,7 @@ function CardShell(props) {
 function regionHint(m) {
   var w = m.where
   if (!w) return ''
+  if (w.district) return (UI_LANG === 'en' ? (w.en || w.name) : w.name) + ' · ' + w.district
   if (w.mode === 'geo' || w.near) return T('where.locNear', { n: UI_LANG === 'en' ? (w.nearEn || w.en || w.name) : (w.near || w.name) })
   if (w.manual) return UI_LANG === 'en' ? (w.en || w.name) : w.name
   if (w.hemi === 'south') return T('where.south')

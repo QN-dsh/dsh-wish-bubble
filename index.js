@@ -260,18 +260,27 @@ function weatherQueryName() {
   return ''
 }
 
-function hostWeatherKind(text) {
+function hostWeatherKind(text, precip, cloud) {
   const s = String(text || '')
-  const order = [
-    ['storm', /thunder|storm|squall|tornado/i],
-    ['snow', /snow|sleet|blizzard|ice|freez|hail/i],
-    ['rain', /rain|shower|drizzle|precip|monsoon/i],
-    ['fog', /fog|mist/i],
-    ['haze', /haze|smoke|dust|sand|smog|ash/i],
-    ['clear', /clear|sunny|fair/i],
-    ['cloud', /cloud|overcast/i],
-  ]
-  for (const [k, re] of order) if (re.test(s)) return k
+  const wet = Number(precip)
+  if (/nearby|附近/i.test(s) && !(wet >= 0.1)) return 'nearby'
+  if (/thunder|storm|squall|tornado|雷/i.test(s)) return 'storm'
+  if (/snow|sleet|blizzard|freez|hail|雪/i.test(s)) return 'snow'
+  if (/rain|shower|drizzle|precip|monsoon|雨/i.test(s)) {
+    if (!Number.isFinite(wet)) return 'rain'
+    return wet >= 0.1 ? 'rain' : 'cloud'
+  }
+  if (/fog|mist|雾/i.test(s)) return 'fog'
+  if (/haze|smoke|dust|sand|smog|ash|霾|尘|沙/i.test(s)) return 'haze'
+  if (/overcast|阴/i.test(s)) return 'cloud'
+  if (/partly|多云|少云/i.test(s)) return 'partly'
+  if (/clear|sunny|fair|晴/i.test(s)) return 'clear'
+  const c = Number(cloud)
+  if (Number.isFinite(c)) {
+    if (c >= 88) return 'cloud'
+    if (c >= 45) return 'partly'
+    return 'clear'
+  }
   return 'cloud'
 }
 
@@ -297,8 +306,12 @@ async function refreshHostWeather(force) {
       where: q,
       temp,
       feels: Number(c.FeelsLikeC),
-      kind: hostWeatherKind(desc),
+      kind: hostWeatherKind(desc, c.precipMM, c.cloudcover),
       desc: String(desc || '').replace(/\s+/g, ' ').trim(),
+      precip: Number(c.precipMM) || 0,
+      aqi: null,
+      source: 'wttr',
+      station: null,
       hum: Number(c.humidity) || 0,
       wind: Number(c.windspeedKmph) || 0,
       max: Number(day.maxtempC),
@@ -708,6 +721,151 @@ function writeRegion(v) {
   return next
 }
 
+// ---------------------------------------------------------------- district precision
+const DISTRICTS = readJson(path.join(HERE, 'src', 'districts.json'), [])
+const CMA_TTL = 10 * 60 * 1000
+const CMA_CACHE = { }
+
+function haversineKm(a, b, c, d) {
+  const R = 6371
+  const dLat = ((c - a) * Math.PI) / 180
+  const dLng = ((d - b) * Math.PI) / 180
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a * Math.PI) / 180) * Math.cos((c * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)))
+}
+
+function nearestDistrict(lat, lng) {
+  if (!DISTRICTS.length || typeof lat !== 'number' || typeof lng !== 'number') return null
+  let best = null
+  let bestKm = Infinity
+  for (const row of DISTRICTS) {
+    if (row[4] == null || row[5] == null) continue
+    const km = haversineKm(lat, lng, row[4], row[5])
+    if (km < bestKm) { bestKm = km; best = row }
+  }
+  if (!best) return null
+  const [code, district, city, province] = best
+  return { code, district, city, province, km: Math.round(bestKm * 10) / 10 }
+}
+
+function cmaKind(text) {
+  const t = String(text || '')
+  if (/雷/.test(t)) return 'storm'
+  if (/雪/.test(t)) return 'snow'
+  if (/雨/.test(t)) return 'rain'
+  if (/雾|露/.test(t)) return 'fog'
+  if (/霾|浮尘|扬沙|沙尘/.test(t)) return 'haze'
+  if (/阴/.test(t)) return 'overcast'
+  if (/多云|少云/.test(t)) return 'partly'
+  if (/晴/.test(t)) return 'clear'
+  return 'cloud'
+}
+
+function parseCmaBody(text) {
+  const i = String(text).indexOf('{')
+  const j = String(text).lastIndexOf('}')
+  if (i < 0 || j <= i) return null
+  let o
+  try { o = JSON.parse(String(text).slice(i, j + 1)) } catch { return null }
+  const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+  return {
+    desc: o.weather || '',
+    temp: num(o.temp) == null ? null : Math.round(num(o.temp)),
+    humidity: num(String(o.SD || '').replace('%', '')),
+    wind: o.WS || '',
+    windDir: o.WD || '',
+    vis: o.njd || '',
+    precip: num(o.rain) || 0,
+    rain24h: num(o.rain24h) || 0,
+    aqi: num(o.aqi),
+    pm25: num(o.aqi_pm25),
+    localTime: o.time || '',
+  }
+}
+
+async function fetchCma(code) {
+  const key = 'cma:' + code
+  const hit = CMA_CACHE[key]
+  if (hit && Date.now() - hit.at < CMA_TTL) return hit.data
+  const url = 'https://d1.weather.com.cn/sk_2d/' + encodeURIComponent(code) + '.html?t=' + Math.floor(Date.now() / 60000)
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',
+      Referer: 'http://www.weather.com.cn/',
+      Accept: '*/*',
+    },
+    signal: AbortSignal.timeout(6000),
+  })
+  if (!res.ok) return null
+  const parsed = parseCmaBody(await res.text())
+  if (!parsed || parsed.temp == null) return null
+  CMA_CACHE[key] = { at: Date.now(), data: parsed }
+  return parsed
+}
+
+async function cmaWeather(lat, lng, precise) {
+  const near = nearestDistrict(lat, lng)
+  if (!near) return null
+  if (near.km > 80) return null
+  if (!precise) { near.district = '' }
+  try {
+    const raw = await fetchCma(near.code)
+    if (!raw) return null
+    return {
+      kind: cmaKind(raw.desc),
+      desc: raw.desc,
+      temp: raw.temp,
+      feels: raw.temp,
+      humidity: raw.humidity,
+      wind: raw.wind,
+      windDir: raw.windDir,
+      vis: raw.vis,
+      precip: raw.precip,
+      rain24h: raw.rain24h,
+      aqi: raw.aqi,
+      pm25: raw.pm25,
+      source: 'cma',
+      station: { code: near.code, district: near.district, city: near.city, province: near.province, km: near.km },
+      at: Date.now(),
+    }
+  } catch {
+    return null
+  }
+}
+
+function mountWeatherRoute(ctx) {
+  return svc(ctx, 'webServer').register({
+    kind: 'exact',
+    path: '/wish-bubble/weather',
+    handler: async (req, res) => {
+      const send = (status, body) => {
+        res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(JSON.stringify(body))
+      }
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET')
+        return send(405, { ok: false, error: 'method not allowed' })
+      }
+      const u = new URL('http://x' + (req.url || '/'))
+      const lat = Number(u.searchParams.get('lat'))
+      const lng = Number(u.searchParams.get('lng'))
+      const precise = u.searchParams.get('precise') === '1'
+      let out = null
+      if (Number.isFinite(lat) && Number.isFinite(lng)) out = await cmaWeather(lat, lng, precise)
+      if (!out && process.env.DSH_WISH_BUBBLE_NO_WEATHER !== '1') {
+        try {
+          await refreshHostWeather(true)
+          const w = hostWeatherNow()
+          if (w && w.temp != null) out = Object.assign({ source: 'wttr' }, w)
+        } catch { /* ignore */ }
+      }
+      return send(200, { ok: !!out, where: { lat, lng }, weather: out })
+    },
+  })
+}
+
 function mountRegionRoute(ctx) {
   const web = svc(ctx, 'webServer')
   if (!web || typeof web.register !== 'function') return () => {}
@@ -772,7 +930,7 @@ function svc(ctx, name) {
 }
 
 function mountAll(ctx) {
-  const disposers = [mountRoute(ctx), mountArtRoute(ctx), mountRegionRoute(ctx), registerTools(ctx), mountPrompt(ctx)]
+  const disposers = [mountRoute(ctx), mountArtRoute(ctx), mountRegionRoute(ctx), mountWeatherRoute(ctx), registerTools(ctx), mountPrompt(ctx)]
   refreshHostWeather(true).catch(() => {})
   return () => { for (const d of disposers) { try { d() } catch { /* ignore */ } } }
 }
@@ -793,6 +951,7 @@ export function apply(ctx) {
   dep('webServer', mountRoute)
   dep('webServer', mountArtRoute)
   dep('webServer', mountRegionRoute)
+  dep('webServer', mountWeatherRoute)
   dep('tools', registerTools)
   dep('systemPrompt', mountPrompt)
   return () => { for (const d of layered) { try { d() } catch { /* ignore */ } } }

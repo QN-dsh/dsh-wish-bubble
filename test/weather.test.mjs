@@ -21,19 +21,47 @@ const deps = {
 }
 const factory = new Function(
   ...Object.keys(deps),
-  src + '\nreturn { weatherKind, tempBand, weatherLine, weatherChipText, normalizeWeather, W_LOOK, W_TIP, getLang: function () { return UI_LANG }, setLang: function (v) { UI_LANG = v } }'
+  src + '\nreturn { weatherKind, tempBand, weatherLine, weatherChipText, normalizeWeather, normalizeHostWeather, W_LOOK, W_TIP, getLang: function () { return UI_LANG }, setLang: function (v) { UI_LANG = v } }'
 )
 const w = factory(...Object.values(deps))
 
 /* ── 天气种类 ─────────────────────────────────────────── */
 const kindCases = [
-  ['Smoky haze', 'haze'], ['Light rain', 'rain'], ['Patchy heavy snow', 'snow'],
+  // desc, want, precip, cloud
+  ['Smoky haze', 'haze'], ['Light rain', 'rain', 0.6], ['Patchy heavy snow', 'snow', 1.2],
   ['Sunny', 'clear'], ['Overcast', 'cloud'], ['Thunderstorm', 'storm'], ['Mist', 'fog'],
-  ['Clear ', 'clear'], ['Partly cloudy', 'cloud'], ['', 'cloud'],
+  ['Clear ', 'clear'], ['Partly cloudy', 'partly'], ['', 'cloud'],
+  // 关键词经常出现在「附近」，不能当成头顶在下雨
+  ['Patchy rain nearby', 'nearby', 0.0], ['Light rain nearby', 'nearby', 0.05],
+  ['Patchy rain nearby', 'rain', 0.8],
+  ['Light drizzle', 'cloud', 0.0],
+  // 纯云量兜底
+  ['', 'clear', 0, 10], ['', 'partly', 0, 60], ['', 'cloud', 0, 92],
 ]
-for (const [desc, want] of kindCases) {
-  assert.equal(w.weatherKind(desc), want, 'kind: ' + desc)
+for (const [desc, want, precip, cloud] of kindCases) {
+  assert.equal(w.weatherKind(desc, precip, cloud), want, 'kind: ' + desc + ' / precip=' + precip + ' / cloud=' + cloud)
 }
+
+/* ── 新种类（附近有雨 / 多云）也要能出文案 ───────────── */
+for (const kind of ['nearby', 'partly', 'cloud']) {
+  const line = w.weatherLine({ temp: 18, kind: kind, light: 'day' }, new Date('2026-12-02T10:00:00+08:00'))
+  assert.ok(line && line.text.length > 8, kind + ' 应有文案: ' + (line && line.text))
+  assert.ok(line.icon, kind + ' 应有图标')
+}
+
+/* ── 宿主载荷（中国天气网区级站点）归一 ───────────────── */
+const host = w.normalizeHostWeather({
+  kind: 'haze', desc: '霾', temp: 19, feels: 19, humidity: 57, wind: '2级', windDir: '西风',
+  precip: 0, rain24h: 0, aqi: 102, pm25: 102, source: 'cma',
+  station: { code: '101260110', district: '云岩', city: '贵阳', province: '贵州', km: 0.1 },
+}, { mode: 'city', name: '贵阳', en: 'Guiyang', lat: 26.647, lng: 106.628 })
+assert.ok(host, '宿主载荷应能归一')
+assert.equal(host.kind, 'haze')
+assert.equal(host.aqi, 102)
+assert.equal(host.station.district, '云岩')
+assert.equal(Math.round(host.temp), 19)
+const hostLine = w.weatherLine(host, new Date('2026-12-02T10:00:00+08:00'))
+assert.ok(/霾|空气|灰/.test(hostLine.text) || hostLine.text.length > 8, '宿主天气也应出文案: ' + hostLine.text)
 
 /* ── 温度段 ───────────────────────────────────────────── */
 const bandCases = [[-2, 'freezing'], [0, 'freezing'], [5, 'cold'], [8, 'cold'], [12, 'cool'], [20, 'mild'], [27, 'warm'], [33, 'hot']]

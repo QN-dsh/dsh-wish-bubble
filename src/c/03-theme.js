@@ -190,12 +190,13 @@ function resolveMoment(date) {
     weather: (function () {
       var w = weatherNow()
       if (!w) return null
-      return { temp: w.temp, feels: w.feels, kind: w.kind, desc: w.desc, hum: w.hum, wind: w.wind, rain: w.rain, max: w.max, min: w.min, where: w.where, light: lightPhase(date, geo) }
+      return { temp: w.temp, feels: w.feels, kind: w.kind, desc: w.desc, hum: w.hum, wind: w.wind, rain: w.rain, max: w.max, min: w.min, aqi: w.aqi, station: w.station, source: w.source, where: w.where, light: lightPhase(date, geo) }
     })(),
     where: {
       name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
       mode: geo.mode, near: geo.near, nearEn: geo.nearEn, km: geo.km,
       hemi: hemi, manual: geo.manual, light: lightPhase(date, geo),
+      district: (function () { var w = weatherNow(); return (w && w.station && w.station.district) || '' })(),
     },
   }
 }

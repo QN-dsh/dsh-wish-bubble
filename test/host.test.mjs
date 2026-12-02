@@ -92,7 +92,7 @@ for (const t of tools) {
 }
 
 const exactPaths = routes.filter((r) => r.kind === 'exact').map((r) => r.path).sort()
-assert.deepEqual(exactPaths, ['/wish-bubble/art.json', '/wish-bubble/events', '/wish-bubble/region'])
+assert.deepEqual(exactPaths, ['/wish-bubble/art.json', '/wish-bubble/events', '/wish-bubble/region', '/wish-bubble/weather'])
 assert.deepEqual(routes.filter((r) => r.kind === 'prefix').map((r) => r.path), ['/wish-bubble/art'],
   '前缀路由必须是 /wish-bubble/art（末尾不能带 /）')
 
@@ -223,6 +223,47 @@ assert.equal(typeof dispose(), 'undefined')
 
 try { fs.rmSync(TMP_STORE, { force: true }) } catch { /* ignore */ }
 
-console.log('✓ host.test: 5 tools / 3 exact routes / 1 prefix route / 1 prompt section')
+/* ── 区级天气路由（中国天气网 + wttr 回退） ───────────── */
+const realFetch = globalThis.fetch
+const seen = []
+globalThis.fetch = async (url) => {
+  const u = String(url)
+  seen.push(u)
+  if (u.includes('d1.weather.com.cn')) {
+    return new Response('var dataSK={"cityname":"贵阳","temp":"19.1","SD":"57%","WS":"2级","WD":"西风","njd":"9km","rain":"0","rain24h":"0","aqi":"102","aqi_pm25":"102","weather":"霾","time":"13:15"};', { status: 200 })
+  }
+  if (u.includes('wttr.in')) {
+    return new Response(JSON.stringify({
+      current_condition: [{ temp_C: '19', FeelsLikeC: '19', humidity: '62', windspeedKmph: '9', cloudcover: '72', precipMM: '0.0', weatherDesc: [{ value: 'Patchy rain nearby' }] }],
+      weather: [{ maxtempC: '22', mintempC: '12', hourly: [{ chanceofrain: '10' }] }],
+    }), { status: 200 })
+  }
+  throw new Error('unexpected fetch: ' + u)
+}
+try {
+  const gz = await dispatch('/wish-bubble/weather?lat=26.583&lng=106.712&precise=1')
+  const gj = JSON.parse(gz.body)
+  assert.equal(gj.ok, true, '天气路由应成功')
+  assert.equal(gj.weather.source, 'cma', '国内坐标应走中国天气网')
+  assert.equal(gj.weather.kind, 'haze')
+  assert.equal(gj.weather.aqi, 102)
+  assert.ok(gj.weather.station && gj.weather.station.district, 'precise=1 应带区名: ' + JSON.stringify(gj.weather.station))
+  assert.ok(seen.some((x) => x.includes('d1.weather.com.cn')), '应请求 d1.weather.com.cn')
+
+  const gz2 = JSON.parse((await dispatch('/wish-bubble/weather?lat=26.583&lng=106.712')).body)
+  assert.equal(gz2.weather.station.district, '', '非 precise 不应硬报区名')
+
+  const saved = process.env.DSH_WISH_BUBBLE_NO_WEATHER
+  delete process.env.DSH_WISH_BUBBLE_NO_WEATHER
+  const tk = JSON.parse((await dispatch('/wish-bubble/weather?lat=35.68&lng=139.69')).body)
+  if (saved === undefined) delete process.env.DSH_WISH_BUBBLE_NO_WEATHER
+  else process.env.DSH_WISH_BUBBLE_NO_WEATHER = saved
+  assert.equal(tk.weather.source, 'wttr', '境外坐标应回退 wttr')
+  assert.equal(tk.weather.kind, 'nearby', 'Patchy rain nearby 且 0mm 应判为附近有雨')
+} finally {
+  globalThis.fetch = realFetch
+}
+
+console.log('✓ host.test: 5 tools / 4 exact routes / 1 prefix route / 1 prompt section')
 console.log('✓ events route: GET 200, 403 cross-origin, 400 bad json, 413 too large, 405 method')
 console.log('✓ art route: art.json 200 (24+29), webp 200, traversal/unknown 404')

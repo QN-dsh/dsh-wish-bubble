@@ -417,7 +417,7 @@
       var WEATHER_TTL = 20 * 60 * 1000
       var WEATHER = { data: null, at: 0, busy: false }
 
-      var WK_ORDER = ['storm', 'snow', 'rain', 'fog', 'haze', 'clear', 'cloud']
+      var WK_ORDER = ['nearby', 'storm', 'snow', 'rain', 'fog', 'haze', 'cloud', 'partly', 'clear']
       var WK_RE = {
         storm: /thunder|storm|squall|tornado/i,
         snow: /snow|sleet|blizzard|ice|freez|hail/i,
@@ -428,21 +428,39 @@
         cloud: /cloud|overcast/i
       }
 
-      function weatherKind(text) {
+      /* 判定天气种类：文字之外还看降水量与云量，
+         否则 wttr 的「Patchy rain nearby / 附近有阵雨」会被误当成头顶在下雨。 */
+      function weatherKind(text, precip, cloud) {
         var s = String(text || '')
-        for (var i = 0; i < WK_ORDER.length; i++) {
-          var k = WK_ORDER[i]
-          if (WK_RE[k].test(s)) return k
+        var wet = isFinite(precip) ? Number(precip) : NaN
+        if (/nearby|附近/i.test(s) && !(wet >= 0.1)) return 'nearby'
+        if (/thunder|storm|squall|tornado|雷/i.test(s)) return 'storm'
+        if (/snow|sleet|blizzard|freez|hail|雪/i.test(s)) return 'snow'
+        if (/rain|shower|drizzle|precip|monsoon|雨/i.test(s)) {
+          if (!isFinite(wet)) return 'rain'
+          return wet >= 0.1 ? 'rain' : 'cloud'
+        }
+        if (/fog|mist|雾/i.test(s)) return 'fog'
+        if (/haze|smoke|dust|sand|smog|ash|霾|尘|沙/i.test(s)) return 'haze'
+        if (/overcast|阴/i.test(s)) return 'cloud'
+        if (/partly|多云|少云/i.test(s)) return 'partly'
+        if (/clear|sunny|fair|晴/i.test(s)) return 'clear'
+        if (isFinite(cloud)) {
+          if (cloud >= 88) return 'cloud'
+          if (cloud >= 45) return 'partly'
+          return 'clear'
         }
         return 'cloud'
       }
 
-      var WK_ZH = { storm: '雷雨', snow: '雪', rain: '雨', fog: '雾', haze: '霾', clear: '晴', cloud: '阴' }
-      var WK_EN = { storm: 'thunder', snow: 'snow', rain: 'rain', fog: 'fog', haze: 'haze', clear: 'clear', cloud: 'clouds' }
+      var WK_ZH = { nearby: '附近有雨', storm: '雷雨', snow: '雪', rain: '雨', fog: '雾', haze: '霾', clear: '晴', cloud: '阴', partly: '多云' }
+      var WK_EN = { nearby: 'rain nearby', storm: 'thunder', snow: 'snow', rain: 'rain', fog: 'fog', haze: 'haze', clear: 'clear', cloud: 'overcast', partly: 'partly cloudy' }
 
       function WK_ICON(kind, light) {
         if (kind === 'clear') return light === 'night' || light === 'dusk' ? '🌙' : '☀️'
-        if (kind === 'cloud') return '⛅'
+        if (kind === 'partly') return light === 'night' || light === 'dusk' ? '☁️' : '⛅'
+        if (kind === 'nearby') return '🌦️'
+        if (kind === 'cloud') return '☁️'
         if (kind === 'rain') return '🌧️'
         if (kind === 'snow') return '❄️'
         if (kind === 'storm') return '⛈️'
@@ -591,6 +609,8 @@
           fog: ['开车的把雾灯打开', '过马路多看一眼', '走路别贴着马路边'],
           haze: ['窗先别开太大，出门戴个口罩', '今天不适合晾衣服', '户外的事能挪就挪一挪'],
           cloud: ['出门带件外套，阴天不显暖', '云厚的时候光弱，眼睛别太累', '适合做点安静的事', '外套带上，风比看着冷'],
+          partly: ['云散开一点，太阳偶尔露头', '这种天最容易被晒到，也最容易着凉', '风一阵一阵的，外套披着'],
+          nearby: ['雨在附近打转，带把伞不亏', '抬头看看云往哪边走', '阳台的衣服先收一收', '路上可能会赶上，别走太远'],
           clear: {
             freezing: ['太阳好，但风是刀，帽子围巾都戴上', '手露在外面一会儿就僵了', '出门前先把手套找出来'],
             cold: ['外套穿厚一点，别只看太阳', '风是凉的，围上脖子', '晒被子可以，人别晒太久'],
@@ -607,6 +627,8 @@
           fog: ['Fog lights on if you are driving', 'Look twice at the crossing', 'Walk away from the kerb'],
           haze: ['Keep the windows mostly shut, wear a mask outside', 'Not a day for drying laundry', 'Move outdoor plans if you can'],
           cloud: ['Take a jacket, overcast does not feel warm', 'The light is weak when cloud is thick', 'A good day for quiet things', 'Bring a layer, the wind is colder than it looks'],
+          partly: ['Cloud breaks now and then, sun comes through', 'Easy to catch the sun, easy to catch a chill', 'The wind comes in gusts, keep a layer on'],
+          nearby: ['Rain is drifting nearby, an umbrella is cheap insurance', 'Look up and see which way the cloud is going', 'Bring the laundry in before you leave', 'You might catch it on the road, do not go too far'],
           clear: {
             freezing: ['Sun is good, the wind is not: hat and scarf', 'Hands go stiff in a minute out there', 'Find the gloves before you leave'],
             cold: ['Wear the thicker coat, do not trust the sun', 'The wind is cold, cover your neck', 'Good day for the duvet, less for standing about'],
@@ -624,7 +646,8 @@
       }
 
       function weatherLook(w, date) {
-        var table = (W_LOOK[UI_LANG] || W_LOOK.zh)[w.kind] || {}
+        var pack = W_LOOK[UI_LANG] || W_LOOK.zh
+        var table = pack[w.kind] || pack.cloud || {}
         var band = tempBand(w.temp)
         var dark = w.light === 'night' || w.light === 'dusk'
         var list = (dark && table.night) ? table.night : (table[band] || table.mild || [])
@@ -643,7 +666,13 @@
         if (!w) return null
         var look = weatherLook(w, date)
         var tip = weatherTip(w, date)
-        var text = [look, tip].filter(Boolean).join(UI_LANG === 'en' ? '. ' : '，')
+        var air = ''
+        if (isFinite(w.aqi) && w.aqi >= 100) {
+          air = UI_LANG === 'en'
+            ? (w.aqi >= 200 ? 'air is very poor, stay indoors if you can' : w.aqi >= 150 ? 'air is poor, wear a mask outside' : 'air is a little off, mask up if you are sensitive')
+            : (w.aqi >= 200 ? '空气很糟，尽量待在室内' : w.aqi >= 150 ? '空气不太好，出门戴口罩' : '空气有点糟，鼻子敏感的话戴口罩')
+        }
+        var text = [look, tip, air].filter(Boolean).join(UI_LANG === 'en' ? '. ' : '，')
         if (UI_LANG === 'en' && text) text = text.charAt(0).toUpperCase() + text.slice(1) + '.'
         return {
           icon: WK_ICON(w.kind, w.light),
@@ -670,11 +699,18 @@
           var temp = Number(c.temp_C)
           if (!isFinite(temp)) return null
           var feels = Number(c.FeelsLikeC)
+          var cloud = Number(c.cloudcover)
+          var precip = Number(c.precipMM)
           return {
             temp: temp,
             feels: isFinite(feels) ? feels : temp,
-            kind: weatherKind(desc),
+            kind: weatherKind(desc, precip, cloud),
             desc: String(desc || '').replace(/\s+/g, ' ').trim(),
+            cloud: isFinite(cloud) ? cloud : null,
+            precip: isFinite(precip) ? precip : null,
+            aqi: null,
+            source: 'wttr',
+            station: null,
             hum: Number(c.humidity) || 0,
             wind: Number(c.windspeedKmph) || 0,
             rain: Number((((day.hourly || [])[0] || {}).chanceofrain)) || 0,
@@ -685,6 +721,44 @@
           }
         } catch (e) {
           return null
+        }
+      }
+
+      /* 宿主路由 /wish-bubble/weather 的返回（中国天气网区级站点） */
+      function normalizeHostWeather(h, geo) {
+        if (!h || !isFinite(Number(h.temp))) return null
+        var temp = Number(h.temp)
+        var wind = Number(String(h.wind == null ? '' : h.wind).replace(/[^\d.]/g, ''))
+        return {
+          temp: temp,
+          feels: isFinite(Number(h.feels)) ? Number(h.feels) : temp,
+          kind: h.kind || 'cloud',
+          desc: h.desc || '',
+          cloud: null,
+          precip: h.precip == null ? null : Number(h.precip),
+          rain24h: h.rain24h == null ? null : Number(h.rain24h),
+          aqi: h.aqi == null ? null : Number(h.aqi),
+          hum: h.humidity == null ? 0 : Number(h.humidity),
+          wind: isFinite(wind) ? wind : 0,
+          windDir: h.windDir || '',
+          source: h.source || 'host',
+          station: h.station || null,
+          where: weatherQuery(geo),
+          at: Date.now()
+        }
+      }
+
+      function fetchHostWeather(geo) {
+        if (!geo || !isFinite(geo.lat) || !isFinite(geo.lng)) return Promise.resolve(null)
+        var url = '/wish-bubble/weather?lat=' + encodeURIComponent(geo.lat) + '&lng=' + encodeURIComponent(geo.lng)
+          + (geo.mode === 'geo' ? '&precise=1' : '')
+        try {
+          return fetch(url, { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(function (o) { return o && o.ok && o.weather ? normalizeHostWeather(o.weather, geo) : null })
+            .catch(function () { return null })
+        } catch (e) {
+          return Promise.resolve(null)
         }
       }
 
@@ -704,7 +778,7 @@
           var o = JSON.parse(raw)
           if (!o || !o.data || !o.at) return null
           if (Date.now() - o.at > 3 * 3600 * 1000) return null
-          if (o.q !== weatherQuery(regionGeo())) return null
+          if (o.q && o.q !== weatherQuery(regionGeo()) && !(o.data && o.data.station)) return null
           return o.data
         } catch (e) {
           return null
@@ -732,27 +806,24 @@
         if (typeof window !== 'undefined' && window.__WB_WEATHER) return Promise.resolve(window.__WB_WEATHER)
         var geo = regionGeo()
         var q = weatherQuery(geo)
-        if (!q) return Promise.resolve(null)
         WEATHER.busy = true
-        var p
-        try {
-          p = fetch('https://wttr.in/' + encodeURIComponent(q) + '?format=j1', { cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.json() : null })
-        } catch (e) {
-          p = Promise.resolve(null)
-        }
-        return p.then(function (j) {
-          var w = j ? normalizeWeather(j, q) : null
+        var done = function (w) {
           if (w) {
             WEATHER.data = w
-            WEATHER.at = w.at
-            try { lsSet(LS_WEATHER, JSON.stringify({ at: w.at, q: q, data: w })) } catch (e) { /* ignore */ }
+            WEATHER.at = w.at || Date.now()
+            try { lsSet(LS_WEATHER, JSON.stringify({ at: WEATHER.at, q: q, data: w })) } catch (e) { /* ignore */ }
           }
-          return WEATHER.data
-        }).catch(function () { return WEATHER.data }).then(function (x) {
           WEATHER.busy = false
-          return x
-        })
+          return WEATHER.data
+        }
+        return fetchHostWeather(geo).then(function (hostW) {
+          if (hostW) return hostW
+          if (!q) return null
+          return fetch('https://wttr.in/' + encodeURIComponent(q) + '?format=j1', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(function (j) { return j ? normalizeWeather(j, q) : null })
+            .catch(function () { return null })
+        }).then(done).catch(function () { WEATHER.busy = false; return WEATHER.data })
       }
 
 
@@ -1661,12 +1732,13 @@
           weather: (function () {
             var w = weatherNow()
             if (!w) return null
-            return { temp: w.temp, feels: w.feels, kind: w.kind, desc: w.desc, hum: w.hum, wind: w.wind, rain: w.rain, max: w.max, min: w.min, where: w.where, light: lightPhase(date, geo) }
+            return { temp: w.temp, feels: w.feels, kind: w.kind, desc: w.desc, hum: w.hum, wind: w.wind, rain: w.rain, max: w.max, min: w.min, aqi: w.aqi, station: w.station, source: w.source, where: w.where, light: lightPhase(date, geo) }
           })(),
           where: {
             name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
             mode: geo.mode, near: geo.near, nearEn: geo.nearEn, km: geo.km,
             hemi: hemi, manual: geo.manual, light: lightPhase(date, geo),
+            district: (function () { var w = weatherNow(); return (w && w.station && w.station.district) || '' })(),
           },
         }
       }
@@ -2453,6 +2525,7 @@
       function regionHint(m) {
         var w = m.where
         if (!w) return ''
+        if (w.district) return (UI_LANG === 'en' ? (w.en || w.name) : w.name) + ' · ' + w.district
         if (w.mode === 'geo' || w.near) return T('where.locNear', { n: UI_LANG === 'en' ? (w.nearEn || w.en || w.name) : (w.near || w.name) })
         if (w.manual) return UI_LANG === 'en' ? (w.en || w.name) : w.name
         if (w.hemi === 'south') return T('where.south')
