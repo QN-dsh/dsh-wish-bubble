@@ -336,6 +336,67 @@ function hostWeatherNow() {
   return WEATHER.data
 }
 
+function regionCoords() {
+  try {
+    const r = readRegion()
+    if (r && Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng))) {
+      return { lat: Number(r.lat), lng: Number(r.lng), precise: r.region === 'geo' || !!r.precise }
+    }
+  } catch { /* ignore */ }
+  return null
+}
+
+/** 区级站缓存（展示用：2 小时内的都还算数；主动刷新另有 5 分钟门槛）。 */
+function cmaCached(maxAge) {
+  try {
+    const g = regionCoords()
+    if (!g) return null
+    const near = nearestDistrict(g.lat, g.lng)
+    if (!near) return null
+    const hit = CMA_CACHE['cma:' + near.code]
+    if (!hit || !hit.data) return null
+    if (Date.now() - hit.at > (maxAge || 2 * 60 * 60 * 1000)) return null
+    return hit.data
+  } catch { return null }
+}
+
+/** 给提示词/工具用的「最好的那份天气」：区级站优先，否则 wttr。 */
+function bestWeather() {
+  if (!weatherEnabled()) return null
+  const cma = cmaCached()
+  if (cma) return cma
+  return hostWeatherNow()
+}
+
+const CMA_LIVE_TTL = 5 * 60 * 1000
+
+/** 主动刷新（工具调用/后台 ticker 用）：区级站 >5 分钟就重拉，否则回 wttr。 */
+async function ensureFreshWeather(force) {
+  if (!weatherEnabled()) return null
+  try {
+    const g = regionCoords()
+    if (g) {
+      const near = nearestDistrict(g.lat, g.lng)
+      if (near) {
+        const hit = CMA_CACHE['cma:' + near.code]
+        if (!force && hit && hit.data && Date.now() - hit.at < CMA_LIVE_TTL) return hit.data
+        const w = await cmaWeather(g.lat, g.lng, g.precise)
+        if (w) return w
+      }
+    }
+  } catch { /* ignore */ }
+  return refreshHostWeather(force)
+}
+
+/** 后台每 15 分钟暖一次天气，保证提示词里不会太久以前的数据。 */
+function mountTicker() {
+  // 启动后立刻暖一次（首轮提示词就能带上天气），之后每 15 分钟一次
+  try { setTimeout(() => { ensureFreshWeather(true).catch(() => {}) }, 1200) } catch { /* ignore */ }
+  const t = setInterval(() => { ensureFreshWeather(true).catch(() => {}) }, 15 * 60 * 1000)
+  if (t && typeof t.unref === 'function') t.unref()
+  return () => { try { clearInterval(t) } catch { /* ignore */ } }
+}
+
 function todaySnapshot(now = new Date()) {
   const date = dayKey(now)
   const season = seasonOf(now)
@@ -390,7 +451,7 @@ function todaySnapshot(now = new Date()) {
     suggestedLine: (base && base.line) || '',
     suggestedBless: eventBlessLine || timeLine,
     reminderNote: reminder,
-    weather: hostWeatherNow(),
+    weather: bestWeather(),
   }
 }
 
@@ -561,7 +622,10 @@ function registerTools(ctx) {
     description: '读取"许愿气泡"的今日状态：公历/农历/干支、今日或最近的节气与节日、今天与近几天要提醒的日程，以及可直接使用的问候句与提醒句。会话开始、用户问日期/节日/生日/会议安排，或需要在回答里带一句问候时调用。',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: { schema: { type: 'object' }, render: (_a, v) => textView(v) },
-    async execute() { return todaySnapshot(new Date()) },
+    async execute() {
+      try { await ensureFreshWeather(false) } catch { /* ignore */ }
+      return todaySnapshot(new Date())
+    },
   }))
 
   disposers.push(tools.register({
@@ -655,6 +719,55 @@ function registerTools(ctx) {
 
 /* ── 系统提示：让每一轮都知道今天是什么日子 ───────────────── */
 
+const PULSE_FILE = path.join(STORE_DIR, 'pulse.json')
+let pulseCache
+
+function readPulse() {
+  if (pulseCache !== undefined) return pulseCache
+  try {
+    const v = JSON.parse(fs.readFileSync(PULSE_FILE, 'utf8'))
+    pulseCache = v && typeof v === 'object' ? v : null
+  } catch { pulseCache = null }
+  return pulseCache
+}
+
+function writePulse(p) {
+  pulseCache = p
+  try {
+    const tmp = PULSE_FILE + '.' + process.pid + '.tmp'
+    fs.writeFileSync(tmp, JSON.stringify(p))
+    fs.renameSync(tmp, PULSE_FILE)
+  } catch { /* ignore */ }
+}
+
+/**
+ * 和上一次组装相比：跨天了？天气变了？
+ * 只在「跨天 / 天气种类变了 / 温差≥3°/距上次写入超过 30 分钟」时落盘，避免每步写文件。
+ */
+function pulseLine(t) {
+  const cur = {
+    date: t.date,
+    kind: (t.weather && t.weather.kind) || '',
+    temp: t.weather && Number.isFinite(Number(t.weather.temp)) ? Math.round(Number(t.weather.temp)) : null,
+    at: Date.now(),
+  }
+  const prev = readPulse()
+  let line = ''
+  if (prev && prev.date) {
+    if (prev.date !== cur.date) {
+      line = '（上次读到这里是 ' + prev.date + '，已经跨天了）'
+    } else if (prev.kind && cur.kind &&
+      (prev.kind !== cur.kind || (prev.temp !== null && cur.temp !== null && Math.abs(prev.temp - cur.temp) >= 3))) {
+      line = '（天气比上次变了：' + prev.kind + ' ' + (prev.temp === null ? '?' : prev.temp) + '° → ' +
+        cur.kind + ' ' + (cur.temp === null ? '?' : cur.temp) + '°）'
+    }
+  }
+  const changed = !prev || !prev.date || prev.date !== cur.date || prev.kind !== cur.kind ||
+    (prev.temp !== null && cur.temp !== null && Math.abs(prev.temp - cur.temp) >= 3)
+  if (changed || Date.now() - (Number(prev && prev.at) || 0) > 30 * 60 * 1000) writePulse(cur)
+  return line
+}
+
 function mountPrompt(ctx) {
   const sp = svc(ctx, 'systemPrompt')
   if (!sp || typeof sp.section !== 'function') return () => {}
@@ -664,8 +777,10 @@ function mountPrompt(ctx) {
       order: 880,
       text: () => {
         try {
-          const t = todaySnapshot(new Date())
-          const bits = ['今天 ' + t.solar + ' ' + t.weekday]
+          const now2 = new Date()
+          const hhmm = String(now2.getHours()).padStart(2, '0') + ':' + String(now2.getMinutes()).padStart(2, '0')
+          const t = todaySnapshot(now2)
+          const bits = ['现在 ' + t.solar + ' ' + t.weekday + ' ' + hhmm]
           if (t.lunar) bits.push('农历' + t.lunar)
           if (t.ganzhi) bits.push(t.ganzhi)
           const north = !t.where || t.where.hemi === 'north'
@@ -676,11 +791,19 @@ function mountPrompt(ctx) {
           if (t.where && (t.where.region !== 'auto' || t.where.hemi !== 'north')) {
             bits.push('地区·' + (t.where.name || t.where.region || 'auto') + '（' + t.where.season + '）')
           }
-          if (t.weather && isFinite(t.weather.temp)) bits.push('天气 ' + t.weather.desc + ' ' + Math.round(t.weather.temp) + '°')
+          if (t.weather && isFinite(t.weather.temp)) {
+            let w = '天气 ' + (t.weather.desc || t.weather.kind) + ' ' + Math.round(t.weather.temp) + '°'
+            const st = t.weather.station
+            if (st && st.district) w += '（' + st.district + (st.approx ? ' 附近' : '') + '）'
+            if (Number.isFinite(Number(t.weather.aqi))) w += ' AQI ' + Math.round(Number(t.weather.aqi))
+            bits.push(w)
+          }
           if (t.festivalToday) bits.push('节日·' + t.festivalToday)
           if (t.reminderNote) bits.push('提醒：' + t.reminderNote)
           else if (t.upcoming.length) bits.push('提醒：' + t.upcoming.map((u) => u.days + '天后' + u.title).join('、'))
-          return '【许愿气泡】' + bits.join(' · ') + '。可以在开场或合适的时候自然地带一句问候或提醒，不必每轮重复。'
+          const pulse = pulseLine(t)
+          return '【许愿气泡】' + bits.join(' · ') + '。' + (pulse ? pulse : '') +
+            '（这段每轮都会重新生成：日期、时段、天气、日程变了会跟着变。开场或合适时自然带一句问候/提醒即可；同一天同一场对话里不必每轮重复问候。）'
         } catch { return '' }
       },
     })
@@ -959,5 +1082,6 @@ export function apply(ctx) {
   dep('webServer', mountWeatherRoute)
   dep('tools', registerTools)
   dep('systemPrompt', mountPrompt)
+  try { layered.push(mountTicker()) } catch { /* ignore */ }
   return () => { for (const d of layered) { try { d() } catch { /* ignore */ } } }
 }

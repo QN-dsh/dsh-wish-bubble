@@ -100,7 +100,7 @@ assert.equal(sections.length, 1)
 assert.equal(sections[0].name, 'wish-bubble.today')
 assert.equal(sections[0].order, 880)
 const promptText = typeof sections[0].text === 'function' ? sections[0].text() : sections[0].text
-assert.ok(promptText.includes('今天'), '系统提示段要包含今天的日期')
+assert.ok(promptText.includes('现在') || promptText.includes('今天'), '系统提示段要包含当前日期')
 
 /* ── 断言：wish_today ───────────────────────────────────── */
 
@@ -264,6 +264,19 @@ try {
 } finally {
   globalThis.fetch = realFetch
 }
+
+/* ── 提示词每轮刷新 + wish_today ─────────────────────── */
+
+const promptFresh = sections[0].text({})
+assert.ok(promptFresh.includes('每轮'), '提示词要说明每轮重算: ' + promptFresh.slice(0, 80))
+assert.ok(/现在 \d{4}年\d+月\d+日/.test(promptFresh), '提示词要带「现在」与日期: ' + promptFresh.slice(0, 60))
+assert.ok(promptFresh.includes('不必每轮重复'), '提示词要说明不必每轮重复问候')
+
+const todayTool = tools.find((t) => t.name === 'wish_today')
+assert.ok(todayTool, 'wish_today 应存在')
+const snap = await todayTool.execute({}, {})
+assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(snap.date), 'wish_today 返回日期: ' + snap.date)
+assert.ok(snap.weather === null || typeof snap.weather === 'object', 'wish_today 的 weather 字段形状')
 
 console.log('✓ host.test: 5 tools / 4 exact routes / 1 prefix route / 1 prompt section')
 console.log('✓ events route: GET 200, 403 cross-origin, 400 bad json, 413 too large, 405 method')
