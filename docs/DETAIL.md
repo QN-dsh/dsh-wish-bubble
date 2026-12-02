@@ -21,7 +21,7 @@ Host 侧自己实现了农历/节气/节日/干支换算（读构建期的 `src/
 
 - `GET /wish-bubble/weather?lat=<lat>&lng=<lng>[&precise=1]` → `{ ok, where:{lat,lng}, weather }`。
   - 先按坐标找最近的**中国天气网区县站**（`src/districts.json`，3221 条，坐标最近的 ≤80km），拉 `d1.weather.com.cn/sk_2d/<站号>.html`（需 `Referer: http://www.weather.com.cn/`），解析 `dataSK`：`temp/weather/humidity/aqi/pm25/wind/vis/rain/rain24h`。
-  - `precise=1`（用户点过「定位到我」）才回 `station.district`；只选城市时不报区名，避免假装精确。
+  - `precise=1`（用户点过「定位到我」）才回 `station.district`；只选城市时，若最近站离市中心 ≤15km 也报区名并带 `station.approx=true`（明确是近似），>15km 不报区名。
   - 区县站取不到（境外/超时）→ 回退 `wttr.in/<城市>?format=j1`，`source:'wttr'`。
   - 10 分钟（区级）/ 20 分钟（wttr）缓存；`DSH_WISH_BUBBLE_NO_WEATHER=1` 可整体关闭（测试用）。
 - 客户端优先调这个接口（同源、无跨域），失败才自己请求 `wttr.in`；两条都失败则静默跳过。

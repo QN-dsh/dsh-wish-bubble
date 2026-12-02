@@ -251,7 +251,8 @@ try {
   assert.ok(seen.some((x) => x.includes('d1.weather.com.cn')), '应请求 d1.weather.com.cn')
 
   const gz2 = JSON.parse((await dispatch('/wish-bubble/weather?lat=26.583&lng=106.712')).body)
-  assert.equal(gz2.weather.station.district, '', '非 precise 不应硬报区名')
+  assert.equal(gz2.weather.station.approx, true, '非 precise 但离城市近时应标 approx')
+  assert.ok(gz2.weather.station.district, '非 precise 也应能报区名（approx）')
 
   const saved = process.env.DSH_WISH_BUBBLE_NO_WEATHER
   delete process.env.DSH_WISH_BUBBLE_NO_WEATHER

@@ -809,7 +809,11 @@ async function cmaWeather(lat, lng, precise) {
   const near = nearestDistrict(lat, lng)
   if (!near) return null
   if (near.km > 80) return null
-  if (!precise) { near.district = '' }
+  let approx = false
+  if (!precise) {
+    // 只选了城市（没有定位）：最近站离城市中心 15km 内就照实报区名，并标 approx
+    if (near.km > 15) { near.district = ''; near.city = '' } else { approx = true }
+  }
   try {
     const raw = await fetchCma(near.code)
     if (!raw) return null
@@ -827,7 +831,8 @@ async function cmaWeather(lat, lng, precise) {
       aqi: raw.aqi,
       pm25: raw.pm25,
       source: 'cma',
-      station: { code: near.code, district: near.district, city: near.city, province: near.province, km: near.km },
+      station: { code: near.code, district: near.district, city: near.city, province: near.province, km: near.km, approx },
+      precise: !!precise,
       at: Date.now(),
     }
   } catch {
