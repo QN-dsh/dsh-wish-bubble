@@ -5,7 +5,7 @@
 点「摇一签」抽一支观音灵签，点「身份卡」改称呼、头像、头衔与签名——下次启动它就用这个身份跟你打招呼。
 点「日程」登记生日、纪念日、会议、待办；到了那天，气泡会把这件事连同时间摆在你面前提醒你。
 
-> 只在 Harness Web 界面生效（`platform: "web"`），数据全部留在本机：身份卡存 `localStorage`，日程存 `~/.dsh/wish-bubble/events.json`，不联网、不上传任何数据。
+> 只在 Harness Web 界面生效（`platform: "web"`），数据全部留在本机：身份卡存 `localStorage`，日程存 `~/.dsh/wish-bubble/events.json`。唯一的对外请求是读你所在城市的天气（`wttr.in`，无 key），不发任何本地数据，取不到就安静跳过。
 
 **English** — A glass-morphism greeting bubble for DeepSeek Harness: it greets you by time of day, shows the lunar date, solar terms and festivals, invites a Guanyin oracle draw, keeps an editable identity card, and reminds you of birthdays and meetings. It ships 53 locally generated seasonal/festival background photos. Everything stays on your machine (`localStorage` + `~/.dsh/wish-bubble/events.json`); no network calls at runtime. Install with `npx @deepseek-ai/dsh plugin --profile web add github:QN-dsh/dsh-wish-bubble` (the UI is bilingual: 中文 / English, switchable in the identity card).
 
@@ -42,6 +42,7 @@
 | 祝福语（每日） | —— | 按「时段 × 季节」取句：清早 05–10 / 午后 11–16 / 傍晚 17–21 / 深夜 22–04；节日与节气当天保留专属祝福，另加一行更淡的「此刻」时段问候 |
 | 节气/节日专属图 | 24 节气 + 29 节日各有自己的实景背景（本地出图，按物候/节日意象：清明杏花、霜降柿子、春节红灯笼、中秋月饼……） | 用到哪张取哪张；还没出到的先回落当季照片，不影响使用 |
 | 界面语言 | —— | 身份卡里可切「自动 / 中文 / English」；自动跟随 Harness 语言。英文界面的日期、农历、干支、提前天数、日程时间全部英文写法 |
+| 天气 | —— | 问候从天气出发：卡头标 `☀️ 18°`，正文一句「今天的天气 + 一句建议」（雨带伞、雪防滑、霾关窗、晴天喝水），按城市取 `wttr.in`，20 分钟缓存；取不到就只显示原来的节气/时段祝福 |
 | 地区 | —— | 自动按系统时区分辨南北半球与热带（南半球 12 月是夏天、热带没有冬天）；可**搜 447 个城市**（含港澳台与 100 个国外主要城市）或一键「定位到我」，自动取最近城市；节气倒计时只在北半球显示，天光参与问候（天还黑着 / 天还亮着） |
 | 自定义日程 | 沿用当天底图，换用该日程的主题色与母题 | 徽章显示类型（生日/纪念日/会议/待办/日程），卡片中部弹出一条提醒：事情 + 时间 + 备注；生日当场把问候换成「生日快乐」，再配该类型专属的一诗一祝 |
 
@@ -80,7 +81,7 @@ plugin_manager action=install_bundle target=<克隆下来的目录绝对路径>
 | DeepSeek Harness | 带 Web UI 的版本（`platform: "web"` 的插件才生效） |
 | Node | 20+ |
 | 安装权限 | 宿主的 danger-full-access |
-| 网络 | 运行期不需要：不联网，背景图走宿主本地路由 `/wish-bubble/art/` |
+| 网络 | 只有天气要联网：`GET https://wttr.in/<城市>?format=j1`（无 key、无账号、不传本地数据）；失败自动跳过。背景图走宿主本地路由 `/wish-bubble/art/`，不联网 |
 | 写入范围 | 只写 `~/.dsh/wish-bubble/events.json`，其余都在 `localStorage` |
 
 ## 用法
@@ -139,6 +140,24 @@ __dshWishBubble.storageKey         // 'dsh.wish-bubble.identity'
 __dshWishBubble.today()            // 今天该显示的那张卡（含节气/节日/季节解析结果）
 ```
 
+## 天气（问候从天气出发）
+
+问候语大多是从天气出发的，所以选城市主要是为了让「天气」对得上：
+
+- 卡头会标一个天气小徽标，例如 `杭州 · 🌧️ 9°`（夜里晴天是 `🌙`）。
+- 正文在「此刻 · …」那行下面多一句：**天气长什么样 + 一句实用建议**，按「种类 × 温度段 × 当天」确定性抽取（同一天不会乱跳）。
+  - 雨：「雨下得不大，路是湿的，出门把伞带上，路上慢一点。」
+  - 雪：「雪落得很密，声音被吸走了，路上滑，步子放小一点。」
+  - 霾：「太阳只剩一个白盘，窗先别开太大，出门戴个口罩。」
+  - 晴冷：「太阳出来了，风还是凉的，帽子围巾都戴上。」
+- 数据来自 [wttr.in](https://wttr.in)（免费、无 key），**只发送城市名**，20 分钟缓存，失败静默跳过；AI 的 `wish_today` 也会带上同一份天气，所以它开口时也知道外面在下雨。
+- 中文/英文都有自己的文案表（`src/c/01c-weather.js` 的 `W_LOOK` / `W_TIP`）。
+
+<p align="center">
+  <img src="docs/preview-weather.png" alt="Weather in the greeting" width="330">
+  <img src="docs/preview-weather-rain.png" alt="Rainy day greeting" width="330">
+</p>
+
 ## 地区（南北半球 / 热带）
 
 问候会跟着你所在的地区走，不只是跟着钟点走：

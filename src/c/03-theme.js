@@ -187,6 +187,11 @@ function resolveMoment(date) {
     nextFest: nextNamed(nextFestival(date), 'fest'),
     prevJq: prevJieqi(date),
     hello: UI_LANG === 'en' ? greetingOf(date.getHours()) : helloFor(date, geo),
+    weather: (function () {
+      var w = weatherNow()
+      if (!w) return null
+      return { temp: w.temp, feels: w.feels, kind: w.kind, desc: w.desc, hum: w.hum, wind: w.wind, rain: w.rain, max: w.max, min: w.min, where: w.where, light: lightPhase(date, geo) }
+    })(),
     where: {
       name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
       mode: geo.mode, near: geo.near, nearEn: geo.nearEn, km: geo.km,

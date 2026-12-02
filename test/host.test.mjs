@@ -16,6 +16,7 @@ import assert from 'node:assert/strict'
 
 const TMP_STORE = path.join(os.tmpdir(), 'dsh-wish-bubble-test-' + process.pid + '.json')
 process.env.DSH_WISH_BUBBLE_STORE = TMP_STORE
+process.env.DSH_WISH_BUBBLE_NO_WEATHER = '1'   // 测试不联网
 try { fs.rmSync(TMP_STORE, { force: true }) } catch { /* ignore */ }
 
 const { apply } = await import('../index.js')
@@ -104,6 +105,7 @@ assert.ok(promptText.includes('今天'), '系统提示段要包含今天的日�
 /* ── 断言：wish_today ───────────────────────────────────── */
 
 const today = await tools.find((t) => t.name === 'wish_today').execute({}, {})
+assert.ok('weather' in today, 'wish_today 应带 weather 字段（离线可为 null）')
 for (const key of ['date', 'weekday', 'lunar', 'ganzhi', 'season', 'slot', 'jieqiNext', 'festivalNext']) {
   assert.ok(key in today, 'wish_today 缺少字段 ' + key)
 }

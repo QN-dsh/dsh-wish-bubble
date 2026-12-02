@@ -180,6 +180,9 @@ var WB_CSS = [
   '.wb-ahead-title{color:var(--wb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.wb-hint-inline{font-size:12px;line-height:34px;color:var(--wb-ink-soft)}',
   '.wb-timebless{margin-top:8px;font-size:12px;line-height:1.65;letter-spacing:.02em;color:var(--wb-ink-soft);opacity:.84}',
+  '.wb-wchip{white-space:nowrap}',
+  '.wb-weather{margin-top:9px;display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.6;color:var(--wb-ink-soft);opacity:.92}',
+  '.wb-weather-icon{flex:none;font-size:12.5px;line-height:1.5}',
 
   /* 按钮 */
   '.wb-actions{display:flex;gap:8px;margin-top:16px}',

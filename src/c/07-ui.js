@@ -229,7 +229,8 @@ function HeaderMeta(props) {
     h('div', { className: 'wb-chip' }, motifSvg(m.theme.motif, 22)),
     h('div', { className: 'wb-meta' },
       h('div', { className: 'wb-meta-top' }, m.monthDay + ' · ' + m.weekday,
-        regionHint(m) ? h('span', { className: 'wb-region' }, ' · 🌏 ' + regionHint(m)) : null),
+        regionHint(m) ? h('span', { className: 'wb-region' }, ' · 🌏 ' + regionHint(m)) : null,
+        m.weather && isFinite(m.weather.temp) ? h('span', { className: 'wb-wchip' }, ' · ' + weatherChipText(m.weather)) : null),
       h('div', { className: 'wb-meta-sub' },
         h('span', null, m.lunarText || '——'),
         h('span', { className: 'wb-sep' }, '·'),
@@ -297,6 +298,12 @@ function GreetingView(props) {
     m.kind !== 'season' && m.timeBless
       ? h('div', { className: 'wb-timebless' }, T('moment.here') + ' · ' + m.timeBless)
       : null,
+    (function () {
+      var wl = m.weather ? weatherLine(m.weather, new Date()) : null
+      return wl ? h('div', { className: 'wb-weather' },
+        h('span', { className: 'wb-weather-icon' }, wl.icon),
+        h('span', null, wl.text)) : null
+    })(),
     h('div', { className: 'wb-actions' },
       h('button', { className: 'wb-btn wb-btn-primary', onClick: props.onDraw }, IconSign(), T('btn.sign')),
       h('button', { className: 'wb-btn wb-btn-ghost', onClick: props.onIdentity }, IconCard(), T('btn.identity')),

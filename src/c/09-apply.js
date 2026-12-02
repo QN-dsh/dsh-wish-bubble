@@ -30,6 +30,13 @@ function pushEventsToHost(list) {
   } catch (e) {}
 }
 
+function syncWeather() {
+  if (weatherFresh()) return
+  try {
+    refreshWeather().then(function () { ui.set({ tick: ui.tick + 1 }) })
+  } catch (e) {}
+}
+
 var ui = {
   phase: 'closed',      // closed | greet | fortune | identity
   closing: false,
@@ -72,6 +79,7 @@ var ui = {
       drewToday: false,
       tick: ui.tick + 1,
     })
+    syncWeather()
   },
   close: function () {
     if (ui.phase === 'closed') return
@@ -142,7 +150,7 @@ var ui = {
 /* 控制台 / 其他插件可以这样拿：window.__dshWishBubble */
 if (!window.__dshWishBubble) {
   window.__dshWishBubble = {
-    version: '0.3.0',
+    version: '0.3.2',
     open: function () { ui.open() },
     close: function () { ui.close() },
     openIdentity: function () { ui.openIdentity() },
@@ -179,6 +187,8 @@ if (!window.__dshWishBubble) {
     getRegion: function () { return regionPref() },
     setRegion: function (v) { ui.saveRegion(v) },
     where: function () { return regionGeo() },
+    getWeather: function () { return weatherNow() },
+    refreshWeather: function () { return refreshWeather() },
     state: function () {
       return {
         phase: ui.phase, shown: ui.shown, tone: ui.tone,
@@ -187,6 +197,7 @@ if (!window.__dshWishBubble) {
         behavior: Object.assign({}, ui.behavior),
         events: ui.events.length,
         today: eventsOn(ui.events, new Date()).length,
+        weather: weatherNow(),
       }
     },
     storageKey: LS_ID,
@@ -244,5 +255,6 @@ return {
     else mount()
     try { pullEventsFromHost() } catch (e) {}
     try { loadRemoteArt() } catch (e) {}
+    try { syncWeather() } catch (e) {}
   },
 }

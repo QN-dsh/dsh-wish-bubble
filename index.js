@@ -243,6 +243,86 @@ function upcoming(list, date) {
 
 /* ── 今日节点 ─────────────────────────────────────────────── */
 
+/* ── 天气（给 AI 的 wish_today 用；wttr.in，免 key，20 分钟缓存） ── */
+
+const WEATHER_TTL = 20 * 60 * 1000
+const WEATHER = { at: 0, key: '', data: null, busy: false }
+
+function weatherEnabled() {
+  return !process.env.DSH_WISH_BUBBLE_NO_WEATHER
+}
+
+function weatherQueryName() {
+  try {
+    const r = readRegion()
+    if (r && (r.en || r.name)) return String(r.en || r.name)
+  } catch { /* ignore */ }
+  return ''
+}
+
+function hostWeatherKind(text) {
+  const s = String(text || '')
+  const order = [
+    ['storm', /thunder|storm|squall|tornado/i],
+    ['snow', /snow|sleet|blizzard|ice|freez|hail/i],
+    ['rain', /rain|shower|drizzle|precip|monsoon/i],
+    ['fog', /fog|mist/i],
+    ['haze', /haze|smoke|dust|sand|smog|ash/i],
+    ['clear', /clear|sunny|fair/i],
+    ['cloud', /cloud|overcast/i],
+  ]
+  for (const [k, re] of order) if (re.test(s)) return k
+  return 'cloud'
+}
+
+async function refreshHostWeather(force) {
+  if (!weatherEnabled() || WEATHER.busy) return WEATHER.data
+  const q = weatherQueryName()
+  if (!q) return WEATHER.data
+  if (!force && WEATHER.data && WEATHER.key === q && Date.now() - WEATHER.at < WEATHER_TTL) return WEATHER.data
+  WEATHER.busy = true
+  try {
+    const res = await fetch('https://wttr.in/' + encodeURIComponent(q) + '?format=j1', {
+      signal: AbortSignal.timeout(6000),
+    })
+    if (!res.ok) throw new Error('http ' + res.status)
+    const j = await res.json()
+    const c = (j.current_condition || [])[0]
+    if (!c) throw new Error('no current')
+    const day = (j.weather || [])[0] || {}
+    let desc = ''
+    try { desc = c.weatherDesc[0].value } catch { /* ignore */ }
+    const temp = Number(c.temp_C)
+    WEATHER.data = {
+      where: q,
+      temp,
+      feels: Number(c.FeelsLikeC),
+      kind: hostWeatherKind(desc),
+      desc: String(desc || '').replace(/\s+/g, ' ').trim(),
+      hum: Number(c.humidity) || 0,
+      wind: Number(c.windspeedKmph) || 0,
+      max: Number(day.maxtempC),
+      min: Number(day.mintempC),
+      at: Date.now(),
+    }
+    WEATHER.at = Date.now()
+    WEATHER.key = q
+  } catch { /* 天气拿不到就算了，不影响任何功能 */ }
+  WEATHER.busy = false
+  return WEATHER.data
+}
+
+function hostWeatherNow() {
+  if (!weatherEnabled()) return null
+  const q = weatherQueryName()
+  if (!WEATHER.data || WEATHER.key !== q) {
+    refreshHostWeather(false).catch(() => {})
+    return null
+  }
+  if (Date.now() - WEATHER.at >= WEATHER_TTL) refreshHostWeather(false).catch(() => {})
+  return WEATHER.data
+}
+
 function todaySnapshot(now = new Date()) {
   const date = dayKey(now)
   const season = seasonOf(now)
@@ -297,6 +377,7 @@ function todaySnapshot(now = new Date()) {
     suggestedLine: (base && base.line) || '',
     suggestedBless: eventBlessLine || timeLine,
     reminderNote: reminder,
+    weather: hostWeatherNow(),
   }
 }
 
@@ -582,6 +663,7 @@ function mountPrompt(ctx) {
           if (t.where && (t.where.region !== 'auto' || t.where.hemi !== 'north')) {
             bits.push('地区·' + (t.where.name || t.where.region || 'auto') + '（' + t.where.season + '）')
           }
+          if (t.weather && isFinite(t.weather.temp)) bits.push('天气 ' + t.weather.desc + ' ' + Math.round(t.weather.temp) + '°')
           if (t.festivalToday) bits.push('节日·' + t.festivalToday)
           if (t.reminderNote) bits.push('提醒：' + t.reminderNote)
           else if (t.upcoming.length) bits.push('提醒：' + t.upcoming.map((u) => u.days + '天后' + u.title).join('、'))
@@ -691,6 +773,7 @@ function svc(ctx, name) {
 
 function mountAll(ctx) {
   const disposers = [mountRoute(ctx), mountArtRoute(ctx), mountRegionRoute(ctx), registerTools(ctx), mountPrompt(ctx)]
+  refreshHostWeather(true).catch(() => {})
   return () => { for (const d of disposers) { try { d() } catch { /* ignore */ } } }
 }
 

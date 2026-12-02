@@ -8,7 +8,7 @@ const src = join(root, 'src')
 const read = (p) => readFileSync(join(src, p), 'utf8')
 const json = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'))
 
-const parts = ['c/01-head.js', 'c/01b-geo.js', 'c/02-calendar.js', 'c/02b-i18n.js', 'c/03-theme.js', 'c/04-motifs.js',
+const parts = ['c/01-head.js', 'c/01b-geo.js', 'c/01c-weather.js', 'c/02-calendar.js', 'c/02b-i18n.js', 'c/03-theme.js', 'c/04-motifs.js',
   'c/05-fortune.js', 'c/06-css.js', 'c/07-ui.js', 'c/08-events.js', 'c/09-apply.js']
 const missing = parts.filter((p) => !existsSync(join(src, p)))
 if (missing.length) {
