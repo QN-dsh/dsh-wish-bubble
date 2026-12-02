@@ -10,6 +10,7 @@
 
 `index.js` 是插件的 Host 入口，职责三件：
 
+0. **地区**：客户端选完地区后 `POST /wish-bubble/region`（JSON，≤16KB，校验 lat/lng），存在 `~/.dsh/wish-bubble/region.json`；`GET` 取回。AI 的 `wish_today` 用它算季节/天光/节气。
 1. **唯一的日程存储**：`~/.dsh/wish-bubble/events.json`（tmp+rename 原子写，最多 60 条）。客户端不再只依赖 localStorage，启动时 `GET /wish-bubble/events` 拉文件、保存时 `POST` 回去；预览环境（无宿主）静默回落 localStorage。
 2. **5 个 AI 工具**：`wish_today` / `wish_events_list` / `wish_event_add` / `wish_event_update` / `wish_event_remove`，schema 里写明字段与默认提前提醒天数。
 3. **系统提示注入**：`systemPrompt.section({ name: 'wish-bubble.today', order: 880 })` 每轮给出今天节点与提醒，让 agent 在对话开始或合适时机带一句问候。

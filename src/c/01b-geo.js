@@ -30,61 +30,139 @@ var TZ_GEO = {
   'Africa/Nairobi': [-1.3, 36.8],
 }
 
-// 手选地区（身份卡里的下拉）。auto 之外按城市给经纬度，和时区推断互不干扰。
-var REGION_CITIES = [
-  { id: 'beijing', name: '北京', en: 'Beijing', tz: 'Asia/Shanghai', lat: 39.9, lng: 116.4 },
-  { id: 'shanghai', name: '上海', en: 'Shanghai', tz: 'Asia/Shanghai', lat: 31.2, lng: 121.5 },
-  { id: 'guangzhou', name: '广州', en: 'Guangzhou', tz: 'Asia/Shanghai', lat: 23.1, lng: 113.3 },
-  { id: 'shenzhen', name: '深圳', en: 'Shenzhen', tz: 'Asia/Shanghai', lat: 22.5, lng: 114.1 },
-  { id: 'chengdu', name: '成都', en: 'Chengdu', tz: 'Asia/Shanghai', lat: 30.6, lng: 104.1 },
-  { id: 'hongkong', name: '香港', en: 'Hong Kong', tz: 'Asia/Hong_Kong', lat: 22.3, lng: 114.2 },
-  { id: 'taipei', name: '台北', en: 'Taipei', tz: 'Asia/Taipei', lat: 25.0, lng: 121.5 },
-  { id: 'tokyo', name: '东京', en: 'Tokyo', tz: 'Asia/Tokyo', lat: 35.7, lng: 139.7 },
-  { id: 'seoul', name: '首尔', en: 'Seoul', tz: 'Asia/Seoul', lat: 37.6, lng: 127.0 },
-  { id: 'singapore', name: '新加坡', en: 'Singapore', tz: 'Asia/Singapore', lat: 1.35, lng: 103.8 },
-  { id: 'bangkok', name: '曼谷', en: 'Bangkok', tz: 'Asia/Bangkok', lat: 13.8, lng: 100.5 },
-  { id: 'sydney', name: '悉尼', en: 'Sydney', tz: 'Australia/Sydney', lat: -33.9, lng: 151.2 },
-  { id: 'melbourne', name: '墨尔本', en: 'Melbourne', tz: 'Australia/Melbourne', lat: -37.8, lng: 145.0 },
-  { id: 'auckland', name: '奥克兰', en: 'Auckland', tz: 'Pacific/Auckland', lat: -36.8, lng: 174.8 },
-  { id: 'london', name: '伦敦', en: 'London', tz: 'Europe/London', lat: 51.5, lng: -0.13 },
-  { id: 'paris', name: '巴黎', en: 'Paris', tz: 'Europe/Paris', lat: 48.9, lng: 2.35 },
-  { id: 'berlin', name: '柏林', en: 'Berlin', tz: 'Europe/Berlin', lat: 52.5, lng: 13.4 },
-  { id: 'moscow', name: '莫斯科', en: 'Moscow', tz: 'Europe/Moscow', lat: 55.8, lng: 37.6 },
-  { id: 'dubai', name: '迪拜', en: 'Dubai', tz: 'Asia/Dubai', lat: 25.2, lng: 55.3 },
-  { id: 'newyork', name: '纽约', en: 'New York', tz: 'America/New_York', lat: 40.7, lng: -74.0 },
-  { id: 'losangeles', name: '洛杉矶', en: 'Los Angeles', tz: 'America/Los_Angeles', lat: 34.1, lng: -118.2 },
-  { id: 'vancouver', name: '温哥华', en: 'Vancouver', tz: 'America/Vancouver', lat: 49.3, lng: -123.1 },
-  { id: 'toronto', name: '多伦多', en: 'Toronto', tz: 'America/Toronto', lat: 43.7, lng: -79.4 },
-  { id: 'saopaulo', name: '圣保罗', en: 'São Paulo', tz: 'America/Sao_Paulo', lat: -23.5, lng: -46.6 },
-]
+// 城市库：CITIES 由 build.mjs 内联，行格式 [id, 中文名, En, lat, lng, tz]
+// 435 个城市：中国地级市（按人口排序）+ 世界主要城市。够精确到城市，不需要联网。
+var CITY_DB = []
+if (typeof CITIES !== 'undefined' && CITIES) {
+  for (var ci = 0; ci < CITIES.length; ci++) {
+    var cr = CITIES[ci]
+    CITY_DB.push({ id: cr[0], name: cr[1], en: cr[2], lat: cr[3], lng: cr[4], tz: cr[5] })
+  }
+}
+var REGION_CITIES = CITY_DB // 兼容旧调用
+var LS_GEO = 'dsh.wish-bubble.geo' // 定位结果：'lat,lng'
 
-function regionPref() { return lsGet(LS_REGION) || 'auto' }
+function regionPref() {
+  var v = lsGet(LS_REGION) || 'auto'
+  if (v.indexOf('city:') === 0) return cityById(v.slice(5)) ? v : 'auto'
+  if (v === 'auto' || v === 'geo') return v
+  // 兼容旧写法（直接存城市 id）
+  return cityById(v) ? 'city:' + v : 'auto'
+}
 
-function regionCity(id) {
-  for (var i = 0; i < REGION_CITIES.length; i++) if (REGION_CITIES[i].id === id) return REGION_CITIES[i]
+function cityById(id) {
+  if (!id) return null
+  for (var i = 0; i < CITY_DB.length; i++) if (CITY_DB[i].id === id) return CITY_DB[i]
   return null
 }
 
-function browserTz() {
-  try {
-    return (Intl.DateTimeFormat().resolvedOptions().timeZone || '') || ''
-  } catch (e) { return '' }
+// 中英文模糊搜索：前缀优先、其次包含；最多 8 条
+function searchCities(q) {
+  var text = String(q || '').trim().toLowerCase()
+  if (!text) return []
+  var hits = []
+  for (var i = 0; i < CITY_DB.length; i++) {
+    var c = CITY_DB[i]
+    var zh = c.name.toLowerCase()
+    var en = String(c.en || '').toLowerCase()
+    var rank = -1
+    if (zh === text || en === text) rank = 0
+    else if (zh.indexOf(text) === 0 || en.indexOf(text) === 0) rank = 1
+    else if (zh.indexOf(text) > 0 || en.indexOf(text) > 0) rank = 2
+    if (rank >= 0) hits.push([rank, i, c])
+  }
+  hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] })
+  var out = []
+  for (var j = 0; j < hits.length && out.length < 8; j++) out.push(hits[j][2])
+  return out
 }
 
-// 解析出当前生效的地区：{ id, name, en, tz, lat, lng, manual }
+function haversine(lat1, lng1, lat2, lng2) {
+  var rad = Math.PI / 180
+  var dLat = (lat2 - lat1) * rad
+  var dLng = (lng2 - lng1) * rad
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function nearestCity(lat, lng) {
+  var best = null
+  var bestD = Infinity
+  for (var i = 0; i < CITY_DB.length; i++) {
+    var d = haversine(lat, lng, CITY_DB[i].lat, CITY_DB[i].lng)
+    if (d < bestD) { bestD = d; best = CITY_DB[i] }
+  }
+  return best ? { city: best, km: bestD } : null
+}
+
+function geoLoc() {
+  var raw = lsGet(LS_GEO)
+  if (!raw) return null
+  var parts = String(raw).split(',')
+  var lat = Number(parts[0])
+  var lng = Number(parts[1])
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
+  return { lat: lat, lng: lng }
+}
+
+function setGeoLoc(lat, lng) {
+  if (!isFinite(lat) || !isFinite(lng)) return false
+  return lsSet(LS_GEO, String(Math.round(lat * 1e4) / 1e4) + ',' + String(Math.round(lng * 1e4) / 1e4))
+}
+
+function browserTz() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) { return '' }
+}
+
+// 地区解析：geo（定位）> city:<id> > auto（时区）
 function regionGeo() {
   var pref = regionPref()
-  var c = regionCity(pref)
-  if (c) return { id: c.id, name: c.name, en: c.en, tz: c.tz, lat: c.lat, lng: c.lng, manual: true }
+
+  if (pref === 'geo') {
+    var g = geoLoc()
+    if (g) {
+      var near = nearestCity(g.lat, g.lng)
+      var nc = near ? near.city : null
+      return {
+        id: 'loc',
+        mode: 'geo',
+        name: nc ? nc.name : '我的位置',
+        en: nc ? nc.en : 'My location',
+        near: nc ? nc.name : '',
+        nearEn: nc ? nc.en : '',
+        km: near ? Math.round(near.km) : 0,
+        tz: nc ? nc.tz : browserTz(),
+        lat: g.lat,
+        lng: g.lng,
+        manual: true,
+      }
+    }
+    pref = 'auto'
+  }
+
+  if (pref.indexOf('city:') === 0) {
+    var c = cityById(pref.slice(5))
+    if (c) {
+      return { id: c.id, mode: 'city', name: c.name, en: c.en, tz: c.tz, lat: c.lat, lng: c.lng, manual: true }
+    }
+  } else if (pref !== 'auto') {
+    // 兼容旧写法：直接存城市 id（0.3.0 之前）
+    var legacy = cityById(pref)
+    if (legacy) {
+      return { id: legacy.id, mode: 'city', name: legacy.name, en: legacy.en, tz: legacy.tz, lat: legacy.lat, lng: legacy.lng, manual: true }
+    }
+  }
+
   var tz = browserTz()
-  var g = TZ_GEO[tz]
-  if (!g) {
+  var tg = TZ_GEO[tz]
+  if (!tg) {
     // 退路：按时区偏移估经度、纬度按北纬 35（大部分人口带），保证不至于失效
     var off = -new Date().getTimezoneOffset() / 60
-    g = [35, Math.max(-180, Math.min(180, off * 15))]
+    tg = [35, Math.max(-180, Math.min(180, off * 15))]
   }
   var label = tz ? tz.split('/').pop().replace(/_/g, ' ') : 'Local'
-  return { id: 'auto', name: label, en: label, tz: tz, lat: g[0], lng: g[1], manual: false }
+  return { id: 'auto', mode: 'auto', name: label, en: label, tz: tz, lat: tg[0], lng: tg[1], manual: false }
 }
 
 function hemisphereOf(lat) {

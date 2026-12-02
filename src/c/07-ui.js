@@ -135,10 +135,91 @@ function CardShell(props) {
 function regionHint(m) {
   var w = m.where
   if (!w) return ''
+  if (w.mode === 'geo' || w.near) return T('where.locNear', { n: UI_LANG === 'en' ? (w.nearEn || w.en || w.name) : (w.near || w.name) })
   if (w.manual) return UI_LANG === 'en' ? (w.en || w.name) : w.name
   if (w.hemi === 'south') return T('where.south')
   if (w.hemi === 'tropical') return T('where.tropics')
   return ''
+}
+
+// 地区选择：搜城市 / 一键定位 / 回到自动
+function RegionPicker(props) {
+  var st = React.useState('')
+  var q = st[0]
+  var setQ = st[1]
+  var bs = React.useState(false)
+  var busy = bs[0]
+  var setBusy = bs[1]
+  var ms = React.useState('')
+  var msg = ms[0]
+  var setMsg = ms[1]
+
+  var pref = regionPref()
+  var geo = regionGeo()
+  var curLabel = pref === 'geo'
+    ? T('where.locNear', { n: UI_LANG === 'en' ? (geo.nearEn || geo.en) : (geo.near || geo.name) })
+    : pref.indexOf('city:') === 0
+      ? (UI_LANG === 'en' ? geo.en || geo.name : geo.name)
+      : T('where.auto')
+
+  function choose(v) {
+    if (props.onRegion) props.onRegion(v)
+    setQ('')
+    setMsg('')
+  }
+  function locate() {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setMsg(T('where.noGeo'))
+      return
+    }
+    setBusy(true)
+    setMsg(T('where.locating'))
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        setGeoLoc(pos.coords.latitude, pos.coords.longitude)
+        setBusy(false)
+        setMsg('')
+        if (props.onRegion) props.onRegion('geo')
+      },
+      function (err) {
+        setBusy(false)
+        setMsg(err && err.code === 1 ? T('where.denied') : T('where.fail'))
+      },
+      { timeout: 8000, maximumAge: 600000 }
+    )
+  }
+
+  var results = q ? searchCities(q) : []
+  return h('div', { className: 'wb-field' },
+    h('label', null, T('where.f') + ' · ' + curLabel),
+    h('div', { className: 'wb-city-row' },
+      h('input', {
+        className: 'wb-input wb-city-input',
+        value: q,
+        placeholder: T('where.search'),
+        onChange: function (e) { setQ(e.target.value) },
+      }),
+      h('button', {
+        type: 'button', className: 'wb-btn wb-btn-ghost wb-locate',
+        onClick: locate, disabled: busy,
+      }, '📍 ' + T('where.locate'))
+    ),
+    q ? h('div', { className: 'wb-city-list' },
+      results.length
+        ? results.map(function (c) {
+          return h('button', {
+            type: 'button', key: c.id, className: 'wb-city-item',
+            onClick: function () { choose('city:' + c.id) },
+          }, (UI_LANG === 'en' ? c.en : c.name) + (UI_LANG === 'en' ? ' · ' + c.name : ''))
+        })
+        : h('div', { className: 'wb-city-empty' }, T('where.noResult'))
+    ) : null,
+    h('button', {
+      type: 'button', className: 'wb-city-auto',
+      onClick: function () { choose('auto') },
+    }, '↺ ' + T('where.auto')),
+    msg ? h('div', { className: 'wb-region-msg' }, msg) : null
+  )
 }
 
 function HeaderMeta(props) {
@@ -493,21 +574,7 @@ function IdentityView(props) {
           h('span', { className: 'wb-select-caret' }, '▾')
         )
       ),
-      h('div', { className: 'wb-field' },
-        h('label', null, T('where.f')),
-        h('div', { className: 'wb-select-wrap' },
-          h('select', {
-            className: 'wb-select', value: regionPref(),
-            onChange: function (e) { if (props.onRegion) props.onRegion(e.target.value) },
-          },
-            h('option', { key: 'auto', value: 'auto' }, T('where.auto')),
-            REGION_CITIES.map(function (c) {
-              return h('option', { key: c.id, value: c.id }, UI_LANG === 'en' ? c.en : c.name)
-            })
-          ),
-          h('span', { className: 'wb-select-caret' }, '▾')
-        )
-      ),
+      h(RegionPicker, { onRegion: props.onRegion }),
       h('label', { className: 'wb-toggle' },
         h('input', {
           type: 'checkbox', checked: !!behavior.autoShow,

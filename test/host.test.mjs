@@ -66,8 +66,12 @@ function dispatch(url, { method = 'GET', headers = {}, body = null } = {}) {
 
   return new Promise((resolve) => {
     const res = {
-      writeHead(code, hdrs) { this.code = code; this.headers = hdrs || {} },
-      end(buf) { resolve({ code: this.code, body: buf == null ? '' : String(buf), headers: this.headers || {} }) },
+      statusCode: 200,
+      headers: {},
+      setHeader(k, v) { this.headers[String(k).toLowerCase()] = v },
+      getHeader(k) { return this.headers[String(k).toLowerCase()] },
+      writeHead(code, hdrs) { this.statusCode = code; this.headers = Object.assign(this.headers, hdrs || {}) },
+      end(buf) { resolve({ code: this.statusCode, body: buf == null ? '' : String(buf), headers: this.headers || {} }) },
     }
     Promise.resolve(route.handler(req, res)).catch((e) => resolve({ code: 500, body: String(e), headers: {} }))
   })
@@ -87,7 +91,7 @@ for (const t of tools) {
 }
 
 const exactPaths = routes.filter((r) => r.kind === 'exact').map((r) => r.path).sort()
-assert.deepEqual(exactPaths, ['/wish-bubble/art.json', '/wish-bubble/events'])
+assert.deepEqual(exactPaths, ['/wish-bubble/art.json', '/wish-bubble/events', '/wish-bubble/region'])
 assert.deepEqual(routes.filter((r) => r.kind === 'prefix').map((r) => r.path), ['/wish-bubble/art'],
   '前缀路由必须是 /wish-bubble/art（末尾不能带 /）')
 
@@ -180,11 +184,43 @@ for (const bad of [
   assert.equal(r.code, 404, '应 404: ' + bad)
 }
 
+/* ── 断言：region 路由（客户端把定位/手选城市同步给宿主） ── */
+
+r = await dispatch('/wish-bubble/region')
+assert.equal(r.code, 200)
+assert.equal(JSON.parse(r.body).ok, true)
+
+r = await dispatch('/wish-bubble/region', {
+  method: 'POST',
+  headers: { host: '127.0.0.1:1234' },
+  body: JSON.stringify({ region: 'city:sydney', name: '悉尼', en: 'Sydney', tz: 'Australia/Sydney', lat: -33.87, lng: 151.21 }),
+})
+assert.equal(r.code, 200)
+assert.equal(JSON.parse(r.body).region.lat, -33.87)
+assert.equal(JSON.parse(r.body).region.en, 'Sydney')
+
+r = await dispatch('/wish-bubble/region')
+assert.equal(JSON.parse(r.body).region.region, 'city:sydney')
+
+r = await dispatch('/wish-bubble/region', {
+  method: 'PUT', headers: { host: '127.0.0.1:1234' }, body: JSON.stringify({ lat: 999 }),
+})
+assert.equal(r.code, 400, 'lat 越界应 400')
+
+r = await dispatch('/wish-bubble/region', { method: 'DELETE' })
+assert.equal(r.code, 405)
+
+r = await dispatch('/wish-bubble/region', {
+  method: 'POST', headers: { host: '127.0.0.1:1234' }, body: 'x'.repeat(20 * 1024),
+})
+assert.equal(r.code, 413)
+
 /* ── 断言：清理 ────────────────────────────────────────── */
 
 assert.equal(typeof dispose(), 'undefined')
 
 try { fs.rmSync(TMP_STORE, { force: true }) } catch { /* ignore */ }
-console.log('✓ host.test: 5 tools / 2 exact routes / 1 prefix route / 1 prompt section')
+
+console.log('✓ host.test: 5 tools / 3 exact routes / 1 prefix route / 1 prompt section')
 console.log('✓ events route: GET 200, 403 cross-origin, 400 bad json, 413 too large, 405 method')
 console.log('✓ art route: art.json 200 (24+29), webp 200, traversal/unknown 404')

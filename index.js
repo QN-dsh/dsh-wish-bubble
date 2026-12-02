@@ -13,6 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 // 数据文件默认在 ~/.dsh/wish-bubble/events.json；测试或迁移时可用环境变量覆盖
 const STORE_FILE = process.env.DSH_WISH_BUBBLE_STORE || path.join(os.homedir(), '.dsh', 'wish-bubble', 'events.json')
 const STORE_DIR = path.dirname(STORE_FILE)
+const REGION_FILE = path.join(STORE_DIR, 'region.json')
 const MAX_EVENTS = 60
 
 const EVENT_KINDS = {
@@ -92,6 +93,27 @@ const TZ_LAT = {
 function geoNow(d) {
   let tz = ''
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) { /* 无 Intl */ }
+  const saved = readRegion()
+  if (saved && isFinite(saved.lat) && isFinite(saved.lng) && saved.region !== 'auto') {
+    const hemi0 = saved.lat <= -10 ? 'south' : saved.lat >= 10 ? 'north' : 'tropical'
+    const date0 = d || new Date()
+    const m0 = date0.getMonth() + 1
+    const b0 = m0 >= 3 && m0 <= 5 ? 'spring' : m0 >= 6 && m0 <= 8 ? 'summer' : m0 >= 9 && m0 <= 11 ? 'autumn' : 'winter'
+    const season0 = hemi0 === 'south'
+      ? { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' }[b0]
+      : hemi0 === 'tropical' && b0 === 'winter' ? 'autumn' : b0
+    return {
+      region: saved.region,
+      name: saved.name || saved.region,
+      en: saved.en || '',
+      tz: saved.tz || tz,
+      lat: saved.lat,
+      lng: saved.lng,
+      hemi: hemi0,
+      season: season0,
+      saved: true,
+    }
+  }
   const lat = TZ_LAT[tz] == null ? 35 : TZ_LAT[tz]
   const hemi = lat <= -10 ? 'south' : lat >= 10 ? 'north' : 'tropical'
   const date = d || new Date()
@@ -558,7 +580,7 @@ function mountPrompt(ctx) {
             else if (t.jieqiNext) bits.push('距' + t.jieqiNext.name + ' ' + t.jieqiNext.days + ' 天')
           }
           if (t.where && (t.where.region !== 'auto' || t.where.hemi !== 'north')) {
-            bits.push('地区·' + (t.where.region || 'auto') + '（' + t.where.season + '）')
+            bits.push('地区·' + (t.where.name || t.where.region || 'auto') + '（' + t.where.season + '）')
           }
           if (t.festivalToday) bits.push('节日·' + t.festivalToday)
           if (t.reminderNote) bits.push('提醒：' + t.reminderNote)
@@ -570,6 +592,95 @@ function mountPrompt(ctx) {
   } catch { return () => {} }
 }
 
+/* ── 地区（客户端定位/手选后同步过来，AI 的 wish_today 才准） ── */
+
+let regionCache = undefined
+
+function readRegion() {
+  if (regionCache !== undefined) return regionCache
+  try {
+    const v = JSON.parse(fs.readFileSync(REGION_FILE, 'utf8'))
+    regionCache = v && typeof v === 'object' ? v : null
+  } catch { regionCache = null }
+  return regionCache
+}
+
+function writeRegion(v) {
+  const next = {
+    region: String(v.region || 'auto').slice(0, 40),
+    name: String(v.name || '').slice(0, 40),
+    en: String(v.en || '').slice(0, 60),
+    tz: String(v.tz || '').slice(0, 60),
+    lat: Number(v.lat),
+    lng: Number(v.lng),
+    updatedAt: new Date().toISOString(),
+  }
+  if (!isFinite(next.lat) || !isFinite(next.lng) || Math.abs(next.lat) > 90 || Math.abs(next.lng) > 180) {
+    throw new Error('invalid lat/lng')
+  }
+  fs.mkdirSync(STORE_DIR, { recursive: true })
+  const tmp = REGION_FILE + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8')
+  fs.renameSync(tmp, REGION_FILE)
+  regionCache = next
+  return next
+}
+
+function mountRegionRoute(ctx) {
+  const web = svc(ctx, 'webServer')
+  if (!web || typeof web.register !== 'function') return () => {}
+  const dispose = web.register({
+    kind: 'exact',
+    path: '/wish-bubble/region',
+    handler: async (req, res) => {
+      const MAX_BODY = 16 * 1024
+      const sameOrigin = () => {
+        const origin = req.headers && req.headers.origin
+        if (!origin) return true
+        try {
+          return new URL(origin).host === (req.headers.host || '')
+        } catch {
+          return false
+        }
+      }
+      const send = (code, body, extra) => {
+        const text = JSON.stringify(body)
+        res.writeHead(code, Object.assign({
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+          'content-length': Buffer.byteLength(text),
+        }, extra || {}))
+        res.end(text)
+      }
+      try {
+        if (req.method === 'GET') return send(200, { ok: true, region: readRegion() })
+        if (req.method === 'POST' || req.method === 'PUT') {
+          if (!sameOrigin()) return send(403, { ok: false, error: 'cross-origin write blocked' })
+          const chunks = []
+          let size = 0
+          for await (const c of req) {
+            size += c.length
+            if (size > MAX_BODY) return send(413, { ok: false, error: 'body too large (max 16KB)' })
+            chunks.push(c)
+          }
+          let body
+          try {
+            body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+          } catch {
+            return send(400, { ok: false, error: 'invalid json' })
+          }
+          return send(200, { ok: true, region: writeRegion(body) })
+        }
+        return send(405, { ok: false, error: 'method not allowed' }, { allow: 'GET, POST, PUT' })
+      } catch (e) {
+        return send(400, { ok: false, error: String((e && e.message) || e) })
+      }
+    },
+  })
+  return typeof dispose === 'function' ? dispose : () => {}
+}
+
 /* ── 入口 ─────────────────────────────────────────────────── */
 
 // Cordis 的 ctx.get(name) 与直接 ctx[name] 两种访问方式都兼容
@@ -579,7 +690,7 @@ function svc(ctx, name) {
 }
 
 function mountAll(ctx) {
-  const disposers = [mountRoute(ctx), mountArtRoute(ctx), registerTools(ctx), mountPrompt(ctx)]
+  const disposers = [mountRoute(ctx), mountArtRoute(ctx), mountRegionRoute(ctx), registerTools(ctx), mountPrompt(ctx)]
   return () => { for (const d of disposers) { try { d() } catch { /* ignore */ } } }
 }
 
@@ -598,6 +709,7 @@ export function apply(ctx) {
   }
   dep('webServer', mountRoute)
   dep('webServer', mountArtRoute)
+  dep('webServer', mountRegionRoute)
   dep('tools', registerTools)
   dep('systemPrompt', mountPrompt)
   return () => { for (const d of layered) { try { d() } catch { /* ignore */ } } }

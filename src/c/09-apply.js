@@ -128,10 +128,14 @@ var ui = {
     ui.set({ lang: l })
   },
   saveRegion: function (v) {
-    var id = v || 'auto'
-    lsSet(LS_REGION, id)
-    ui.region = id
-    ui.set({ region: id })
+    var pref = v || 'auto'
+    lsSet(LS_REGION, pref)
+    var geo = regionGeo()
+    syncRegionToHost({
+      region: pref, name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
+    })
+    ui.region = pref
+    ui.set({ region: pref })
   },
 }
 
@@ -190,6 +194,18 @@ if (!window.__dshWishBubble) {
 }
 
 // 启动时向宿主要一次「有哪些专属图」，拿到后触发一次重渲染。
+// 把地区同步给宿主（AI 的 wish_today 也就准了）；失败静默，纯前端照样能跑
+function syncRegionToHost(payload) {
+  try {
+    if (typeof fetch !== 'function') return
+    fetch('/wish-bubble/region', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    }).catch(function () { /* 预览环境没有宿主路由 */ })
+  } catch (e) { /* ignore */ }
+}
+
 function loadRemoteArt() {
   var url = EVENTS_URL.replace(/\/events$/, '/art.json')
   try {

@@ -70,6 +70,7 @@ const lines = [
   '      BLESS.time = ' + JSON.stringify(TIMEBLESS),
   '      var EVENTBLESS = ' + JSON.stringify(json('src/eventbless.json')),
   '      var EN = ' + JSON.stringify(EN),
+  '      var CITIES = ' + JSON.stringify(json('src/cities.json')) + '\n' +
   '      var ART = ' + JSON.stringify(ART),
   '',
   body,

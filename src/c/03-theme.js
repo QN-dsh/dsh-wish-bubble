@@ -189,6 +189,7 @@ function resolveMoment(date) {
     hello: UI_LANG === 'en' ? greetingOf(date.getHours()) : helloFor(date, geo),
     where: {
       name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
+      mode: geo.mode, near: geo.near, nearEn: geo.nearEn, km: geo.km,
       hemi: hemi, manual: geo.manual, light: lightPhase(date, geo),
     },
   }

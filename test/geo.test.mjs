@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const src = ['src/c/01-head.js', 'src/c/01b-geo.js'].map((p) => readFileSync(join(ROOT, p), 'utf8')).join('\n')
+const CITIES = JSON.parse(readFileSync(join(ROOT, 'src/cities.json'), 'utf8'))
 
 const store = new Map()
 const fakeWindow = { localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } }
-const factory = new Function('window', 'localStorage', src + '\nreturn { seasonFor, sunTimes, lightPhase, slotFor, helloFor, hemisphereOf, regionGeo, REGION_CITIES, regionPref }')
-let api = factory(fakeWindow, fakeWindow.localStorage)
+const factory = new Function('window', 'localStorage', 'CITIES', src + '\nreturn { seasonFor, sunTimes, lightPhase, slotFor, helloFor, hemisphereOf, regionGeo, REGION_CITIES, regionPref, searchCities, nearestCity, cityById, setGeoLoc }')
+let api = factory(fakeWindow, fakeWindow.localStorage, CITIES)
 
 const realIntl = globalThis.Intl
 const cases = []
@@ -61,14 +62,30 @@ ok('12:00 london hello = 中午好', api.helloFor(D(2026, 12, 2, 12), geoL) === 
 
 // 8) 时区推断：默认 auto 用 Intl 时区
 globalThis.Intl = { DateTimeFormat: function () { return { resolvedOptions: () => ({ timeZone: 'Australia/Sydney' }) } } }
-const g = factory(fakeWindow, fakeWindow.localStorage).regionGeo()
+const g = factory(fakeWindow, fakeWindow.localStorage, CITIES).regionGeo()
 ok('auto tz -> sydney lat', near(g.lat, -33.9, 0.2) && g.id === 'auto' && g.manual === false, g)
 globalThis.Intl = realIntl
 // 9) 手选地区覆盖
 store.set('dsh.wish-bubble.region', 'sydney')
-const g2 = factory(fakeWindow, fakeWindow.localStorage).regionGeo()
+const g2 = factory(fakeWindow, fakeWindow.localStorage, CITIES).regionGeo()
 ok('manual region sydney', g2.manual === true && near(g2.lat, -33.9, 0.2), g2)
 ok('cities have sydney', api.REGION_CITIES.some((c) => c.id === 'sydney' && c.lat < 0))
+
+// 10) 城市库与搜索
+ok('city db size >= 400', CITIES.length >= 400, CITIES.length)
+ok('search 杭州 hits hangzhou', api.searchCities('杭州').some((c) => c.id === 'hangzhou'), api.searchCities('杭州').slice(0, 2))
+ok('search Hangzhou hits', api.searchCities('hangzhou').some((c) => c.id === 'hangzhou'))
+ok('search 悉尼 hits', api.searchCities('悉尼')[0].lat < 0, api.searchCities('悉尼')[0])
+ok('nearest to Shanghai', api.nearestCity(31.23, 121.47).city.id === 'shanghai', api.nearestCity(31.23, 121.47))
+ok('nearest to Urumqi area', api.nearestCity(43.8, 87.6).city.name.length > 0, api.nearestCity(43.8, 87.6).city.name)
+// 11) 定位模式
+api.setGeoLoc(-33.87, 151.21)
+store.set('dsh.wish-bubble.region', 'geo')
+const g3 = factory(fakeWindow, fakeWindow.localStorage, CITIES).regionGeo()
+ok('geo mode -> sydney', g3.mode === 'geo' && Math.abs(g3.lat + 33.87) < 0.01 && /Sydney|悉尼/.test(g3.near), g3)
+store.set('dsh.wish-bubble.region', 'city:hangzhou')
+const g4 = factory(fakeWindow, fakeWindow.localStorage, CITIES).regionGeo()
+ok('city:hangzhou', g4.mode === 'city' && Math.abs(g4.lat - 30.3) < 0.4, g4)
 
 const bad = cases.filter((c) => !c.cond)
 console.log(`geo.test: ${cases.length - bad.length}/${cases.length} passed`)
