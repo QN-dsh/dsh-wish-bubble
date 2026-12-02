@@ -1,4 +1,6 @@
 # 许愿气泡 · dsh-wish-bubble
+
+[![ci](https://github.com/QN-dsh/dsh-wish-bubble/actions/workflows/ci.yml/badge.svg)](https://github.com/QN-dsh/dsh-wish-bubble/actions/workflows/ci.yml)
 
 启动 DeepSeek Harness 后，屏幕右下角浮起一枚玻璃气泡：报时、报节气、报节日，送上此刻的一句祝福。
 祝福语跟时间走——清早、午后、傍晚、深夜各一组，再按当季挑一句，所以早上和晚上看到的不是同一句话。
