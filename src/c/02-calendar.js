@@ -125,9 +125,6 @@ function nextFestival(date) {
 var WEEKDAY_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
 function seasonOf(date) {
-  var m = date.getMonth() + 1
-  if (m >= 3 && m <= 5) return 'spring'
-  if (m >= 6 && m <= 8) return 'summer'
-  if (m >= 9 && m <= 11) return 'autumn'
-  return 'winter'
+  // 季节不能只看月份：南半球半年对调、热带没有冬天（见 01b-geo.js）
+  return seasonFor(date, regionGeo().lat)
 }

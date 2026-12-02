@@ -132,13 +132,23 @@ function CardShell(props) {
   )
 }
 
+function regionHint(m) {
+  var w = m.where
+  if (!w) return ''
+  if (w.manual) return UI_LANG === 'en' ? (w.en || w.name) : w.name
+  if (w.hemi === 'south') return T('where.south')
+  if (w.hemi === 'tropical') return T('where.tropics')
+  return ''
+}
+
 function HeaderMeta(props) {
   var m = props.moment
   var special = m.kind !== 'season'
   return h('div', { className: 'wb-head' },
     h('div', { className: 'wb-chip' }, motifSvg(m.theme.motif, 22)),
     h('div', { className: 'wb-meta' },
-      h('div', { className: 'wb-meta-top' }, m.monthDay + ' · ' + m.weekday),
+      h('div', { className: 'wb-meta-top' }, m.monthDay + ' · ' + m.weekday,
+        regionHint(m) ? h('span', { className: 'wb-region' }, ' · 🌏 ' + regionHint(m)) : null),
       h('div', { className: 'wb-meta-sub' },
         h('span', null, m.lunarText || '——'),
         h('span', { className: 'wb-sep' }, '·'),
@@ -483,6 +493,21 @@ function IdentityView(props) {
           h('span', { className: 'wb-select-caret' }, '▾')
         )
       ),
+      h('div', { className: 'wb-field' },
+        h('label', null, T('where.f')),
+        h('div', { className: 'wb-select-wrap' },
+          h('select', {
+            className: 'wb-select', value: regionPref(),
+            onChange: function (e) { if (props.onRegion) props.onRegion(e.target.value) },
+          },
+            h('option', { key: 'auto', value: 'auto' }, T('where.auto')),
+            REGION_CITIES.map(function (c) {
+              return h('option', { key: c.id, value: c.id }, UI_LANG === 'en' ? c.en : c.name)
+            })
+          ),
+          h('span', { className: 'wb-select-caret' }, '▾')
+        )
+      ),
       h('label', { className: 'wb-toggle' },
         h('input', {
           type: 'checkbox', checked: !!behavior.autoShow,
@@ -600,7 +625,7 @@ function WishBubble() {
   }, [])
 
   var open = ui.phase !== 'closed'
-  var moment = useMemo(function () { return resolveDay(new Date(), ui.events) }, [ui.phase, ui.tick, ui.events, ui.lang])
+  var moment = useMemo(function () { return resolveDay(new Date(), ui.events) }, [ui.phase, ui.tick, ui.events, ui.lang, ui.region])
   var now = new Date()
 
   var nodes = [h('style', { key: 'css' }, WB_CSS)]
@@ -616,7 +641,8 @@ function WishBubble() {
     } else if (ui.phase === 'identity') {
       view = h(IdentityView, {
         key: 'identity', moment: moment, identity: ui.identity, behavior: ui.behavior, closing: closing, notice: ui.notice,
-        onClose: ui.close, onSave: ui.saveIdentity, onBehavior: ui.saveBehavior, onEvents: ui.openEvents, onLang: ui.saveLang,
+        onClose: ui.close, onSave: ui.saveIdentity, onBehavior: ui.saveBehavior, onEvents: ui.openEvents,
+        onLang: ui.saveLang, onRegion: ui.saveRegion,
         onSaved: function () { ui.set({ phase: 'greet', closing: false }) },
       })
     } else if (ui.phase === 'events') {

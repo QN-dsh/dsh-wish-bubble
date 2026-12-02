@@ -540,3 +540,21 @@ function timeGreetingEn(hour) {
 }
 
 var DEFAULT_IDENTITY_EN = { name: 'Friend', title: 'Helmsman', avatar: '🧭', motto: 'Do the thing you want to do.' }
+
+
+/* ── 地区（0.3.0 起） ── */
+Object.assign(I18N.zh, {
+  'where.f': '地区',
+  'where.auto': '自动（按系统时区）',
+  'where.south': '南半球',
+  'where.tropics': '热带',
+  'season.spring': '春', 'season.summer': '夏', 'season.autumn': '秋', 'season.winter': '冬',
+})
+Object.assign(I18N.en, {
+  'where.f': 'Region',
+  'where.auto': 'Auto (system time zone)',
+  'where.south': 'Southern hemisphere',
+  'where.tropics': 'Tropics',
+  'season.spring': 'Spring', 'season.summer': 'Summer', 'season.autumn': 'Autumn', 'season.winter': 'Winter',
+})
+function seasonWord(season) { return T('season.' + season) }

@@ -163,6 +163,7 @@ var WB_CSS = [
   '  font-family:var(--wb-serif);font-size:15.5px;line-height:1.82;color:var(--wb-ink);letter-spacing:.02em}',
   '.wb-fortune-note{margin-top:7px;font-size:11px;line-height:1.6;color:var(--wb-ink-faint);letter-spacing:.01em}',
   '.wb-bless{margin-top:11px;font-size:12.5px;line-height:1.78;color:var(--wb-ink-soft);letter-spacing:.01em}',
+  '.wb-region{color:var(--wb-ink-soft);opacity:.85;font-weight:400}',
   '.wb-ahead{margin-top:12px;padding:9px 11px;border-radius:12px;border:1px dashed rgba(0,0,0,.14);background:rgba(255,255,255,.3);display:flex;flex-direction:column;gap:5px}',
   '.wb-root[data-tone="dark"] .wb-ahead{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.05)}',
   '.wb-ahead-row{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.5}',

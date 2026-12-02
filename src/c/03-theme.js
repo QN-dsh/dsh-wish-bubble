@@ -94,8 +94,10 @@ var JIEQI_LABEL = '节气'
 
 /* 把「今天」解析成一张背景卡的全部信息 */
 function resolveMoment(date) {
+  var geo = regionGeo()
+  var hemi = hemisphereOf(geo.lat)
   var season = seasonOf(date)
-  var slot = slotOf(date.getHours())
+  var slot = slotFor(date, geo)
   var jq = jieqiOf(date)
   var fests = festivalsOf(date)
   var kind = 'season'
@@ -119,6 +121,11 @@ function resolveMoment(date) {
   }
   if (kind === 'jieqi' && !blessSrc) {
     blessSrc = (BLESS.jieqi && BLESS.jieqi[parts[0]]) || BLESS_FALLBACK.jieqi
+  }
+  // 南半球 / 热带：节气物候文案是按北半球写的（雪、腊梅、冰花），换成当季文案
+  if (kind === 'jieqi' && hemi !== 'north') {
+    var seasonPool = (BLESS.seasons && BLESS.seasons[season]) || SEASON_BLESS_FALLBACK
+    blessSrc = seasonPool[hashStr(dayKey(date)) % seasonPool.length] || SEASON_BLESS_FALLBACK[0]
   }
   if (kind === 'season') {
     var list = (BLESS.seasons && BLESS.seasons[season]) || SEASON_BLESS_FALLBACK
@@ -164,7 +171,7 @@ function resolveMoment(date) {
     artKeys: (function () {
       var ks = []
       if (fests.length) ks.push({ kind: 'fest', name: fests[0] })
-      if (jq) ks.push({ kind: 'jieqi', name: jq.name })
+      if (jq && hemi === 'north') ks.push({ kind: 'jieqi', name: jq.name })
       return ks
     })(),
     line: blessSrc.line,
@@ -176,8 +183,13 @@ function resolveMoment(date) {
     ganzhiText: ganzhiTextLang(gz),
     monthDay: monthDayLang(date),
     weekday: weekdayOf(date),
-    nextJq: nextNamed(nextJieqi(date), 'jieqi'),
+    nextJq: hemi === 'north' ? nextNamed(nextJieqi(date), 'jieqi') : null,
     nextFest: nextNamed(nextFestival(date), 'fest'),
     prevJq: prevJieqi(date),
+    hello: UI_LANG === 'en' ? greetingOf(date.getHours()) : helloFor(date, geo),
+    where: {
+      name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
+      hemi: hemi, manual: geo.manual, light: lightPhase(date, geo),
+    },
   }
 }

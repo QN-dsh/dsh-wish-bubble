@@ -159,6 +159,176 @@
         '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十']
 
 
+      /* ── c/01b-geo.js ── */
+      /* ═══════════ 地区：时区 / 半球 / 日出日落 ═══════════
+         问候要照顾地区：季节不能只看月份（南半球反季）、天光要看当地日出日落。
+         数据全部内置，不联网、不读定位权限；默认按浏览器时区推断，用户可在身份卡里手选。 */
+
+      var LS_REGION = 'dsh.wish-bubble.region'   // 'auto' 或城市 id
+
+      // 时区 → [纬度, 经度]。只用于判断半球与估算日出日落，不求精确到城市。
+      var TZ_GEO = {
+        'Asia/Shanghai': [31.2, 121.5], 'Asia/Chongqing': [29.6, 106.5], 'Asia/Urumqi': [43.8, 87.6],
+        'Asia/Harbin': [45.7, 126.6], 'Asia/Hong_Kong': [22.3, 114.2], 'Asia/Macau': [22.2, 113.5],
+        'Asia/Taipei': [25.0, 121.5], 'Asia/Tokyo': [35.7, 139.7], 'Asia/Seoul': [37.6, 127.0],
+        'Asia/Singapore': [1.35, 103.8], 'Asia/Kuala_Lumpur': [3.1, 101.7], 'Asia/Bangkok': [13.8, 100.5],
+        'Asia/Ho_Chi_Minh': [10.8, 106.7], 'Asia/Jakarta': [-6.2, 106.8], 'Asia/Manila': [14.6, 121.0],
+        'Asia/Kolkata': [28.6, 77.2], 'Asia/Dubai': [25.2, 55.3], 'Asia/Riyadh': [24.7, 46.7],
+        'Asia/Jerusalem': [31.8, 35.2], 'Asia/Tehran': [35.7, 51.4],
+        'Europe/London': [51.5, -0.13], 'Europe/Paris': [48.9, 2.35], 'Europe/Berlin': [52.5, 13.4],
+        'Europe/Madrid': [40.4, -3.7], 'Europe/Rome': [41.9, 12.5], 'Europe/Amsterdam': [52.4, 4.9],
+        'Europe/Zurich': [47.4, 8.5], 'Europe/Stockholm': [59.3, 18.1], 'Europe/Oslo': [59.9, 10.8],
+        'Europe/Helsinki': [60.2, 24.9], 'Europe/Moscow': [55.8, 37.6], 'Europe/Kiev': [50.5, 30.5],
+        'Europe/Warsaw': [52.2, 21.0], 'Europe/Istanbul': [41.0, 29.0], 'Europe/Lisbon': [38.7, -9.1],
+        'America/New_York': [40.7, -74.0], 'America/Chicago': [41.9, -87.6], 'America/Denver': [39.7, -105.0],
+        'America/Phoenix': [33.4, -112.1], 'America/Los_Angeles': [34.1, -118.2],
+        'America/Vancouver': [49.3, -123.1], 'America/Toronto': [43.7, -79.4], 'America/Mexico_City': [19.4, -99.1],
+        'America/Sao_Paulo': [-23.5, -46.6], 'America/Argentina/Buenos_Aires': [-34.6, -58.4],
+        'America/Lima': [-12.0, -77.0], 'America/Santiago': [-33.4, -70.7], 'America/Bogota': [4.7, -74.1],
+        'Australia/Sydney': [-33.9, 151.2], 'Australia/Melbourne': [-37.8, 145.0],
+        'Australia/Brisbane': [-27.5, 153.0], 'Australia/Perth': [-31.9, 115.9], 'Australia/Adelaide': [-34.9, 138.6],
+        'Pacific/Auckland': [-36.8, 174.8], 'Pacific/Honolulu': [21.3, -157.9],
+        'Africa/Cairo': [30.0, 31.2], 'Africa/Johannesburg': [-26.2, 28.0], 'Africa/Lagos': [6.5, 3.4],
+        'Africa/Nairobi': [-1.3, 36.8],
+      }
+
+      // 手选地区（身份卡里的下拉）。auto 之外按城市给经纬度，和时区推断互不干扰。
+      var REGION_CITIES = [
+        { id: 'beijing', name: '北京', en: 'Beijing', tz: 'Asia/Shanghai', lat: 39.9, lng: 116.4 },
+        { id: 'shanghai', name: '上海', en: 'Shanghai', tz: 'Asia/Shanghai', lat: 31.2, lng: 121.5 },
+        { id: 'guangzhou', name: '广州', en: 'Guangzhou', tz: 'Asia/Shanghai', lat: 23.1, lng: 113.3 },
+        { id: 'shenzhen', name: '深圳', en: 'Shenzhen', tz: 'Asia/Shanghai', lat: 22.5, lng: 114.1 },
+        { id: 'chengdu', name: '成都', en: 'Chengdu', tz: 'Asia/Shanghai', lat: 30.6, lng: 104.1 },
+        { id: 'hongkong', name: '香港', en: 'Hong Kong', tz: 'Asia/Hong_Kong', lat: 22.3, lng: 114.2 },
+        { id: 'taipei', name: '台北', en: 'Taipei', tz: 'Asia/Taipei', lat: 25.0, lng: 121.5 },
+        { id: 'tokyo', name: '东京', en: 'Tokyo', tz: 'Asia/Tokyo', lat: 35.7, lng: 139.7 },
+        { id: 'seoul', name: '首尔', en: 'Seoul', tz: 'Asia/Seoul', lat: 37.6, lng: 127.0 },
+        { id: 'singapore', name: '新加坡', en: 'Singapore', tz: 'Asia/Singapore', lat: 1.35, lng: 103.8 },
+        { id: 'bangkok', name: '曼谷', en: 'Bangkok', tz: 'Asia/Bangkok', lat: 13.8, lng: 100.5 },
+        { id: 'sydney', name: '悉尼', en: 'Sydney', tz: 'Australia/Sydney', lat: -33.9, lng: 151.2 },
+        { id: 'melbourne', name: '墨尔本', en: 'Melbourne', tz: 'Australia/Melbourne', lat: -37.8, lng: 145.0 },
+        { id: 'auckland', name: '奥克兰', en: 'Auckland', tz: 'Pacific/Auckland', lat: -36.8, lng: 174.8 },
+        { id: 'london', name: '伦敦', en: 'London', tz: 'Europe/London', lat: 51.5, lng: -0.13 },
+        { id: 'paris', name: '巴黎', en: 'Paris', tz: 'Europe/Paris', lat: 48.9, lng: 2.35 },
+        { id: 'berlin', name: '柏林', en: 'Berlin', tz: 'Europe/Berlin', lat: 52.5, lng: 13.4 },
+        { id: 'moscow', name: '莫斯科', en: 'Moscow', tz: 'Europe/Moscow', lat: 55.8, lng: 37.6 },
+        { id: 'dubai', name: '迪拜', en: 'Dubai', tz: 'Asia/Dubai', lat: 25.2, lng: 55.3 },
+        { id: 'newyork', name: '纽约', en: 'New York', tz: 'America/New_York', lat: 40.7, lng: -74.0 },
+        { id: 'losangeles', name: '洛杉矶', en: 'Los Angeles', tz: 'America/Los_Angeles', lat: 34.1, lng: -118.2 },
+        { id: 'vancouver', name: '温哥华', en: 'Vancouver', tz: 'America/Vancouver', lat: 49.3, lng: -123.1 },
+        { id: 'toronto', name: '多伦多', en: 'Toronto', tz: 'America/Toronto', lat: 43.7, lng: -79.4 },
+        { id: 'saopaulo', name: '圣保罗', en: 'São Paulo', tz: 'America/Sao_Paulo', lat: -23.5, lng: -46.6 },
+      ]
+
+      function regionPref() { return lsGet(LS_REGION) || 'auto' }
+
+      function regionCity(id) {
+        for (var i = 0; i < REGION_CITIES.length; i++) if (REGION_CITIES[i].id === id) return REGION_CITIES[i]
+        return null
+      }
+
+      function browserTz() {
+        try {
+          return (Intl.DateTimeFormat().resolvedOptions().timeZone || '') || ''
+        } catch (e) { return '' }
+      }
+
+      // 解析出当前生效的地区：{ id, name, en, tz, lat, lng, manual }
+      function regionGeo() {
+        var pref = regionPref()
+        var c = regionCity(pref)
+        if (c) return { id: c.id, name: c.name, en: c.en, tz: c.tz, lat: c.lat, lng: c.lng, manual: true }
+        var tz = browserTz()
+        var g = TZ_GEO[tz]
+        if (!g) {
+          // 退路：按时区偏移估经度、纬度按北纬 35（大部分人口带），保证不至于失效
+          var off = -new Date().getTimezoneOffset() / 60
+          g = [35, Math.max(-180, Math.min(180, off * 15))]
+        }
+        var label = tz ? tz.split('/').pop().replace(/_/g, ' ') : 'Local'
+        return { id: 'auto', name: label, en: label, tz: tz, lat: g[0], lng: g[1], manual: false }
+      }
+
+      function hemisphereOf(lat) {
+        if (lat <= -10) return 'south'
+        if (lat >= 10) return 'north'
+        return 'tropical'
+      }
+
+      // 季节：北半球按公历月；南半球半年对调；热带不出现冬天
+      function seasonFor(date, lat) {
+        var m = date.getMonth() + 1
+        var s = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'
+        var h = hemisphereOf(lat == null ? 35 : lat)
+        if (h === 'south') {
+          s = { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' }[s]
+        } else if (h === 'tropical' && s === 'winter') {
+          s = 'autumn'
+        }
+        return s
+      }
+
+      /* 日出日落（NOAA 简化算法）：返回绝对时刻，用于判断「天光」；积欠日/极夜返回 polar 标记 */
+      function sunTimes(date, lat, lng) {
+        var rad = Math.PI / 180
+        var y = date.getFullYear(), mo = date.getMonth(), d = date.getDate()
+        var n = Math.floor((Date.UTC(y, mo, d) - Date.UTC(2000, 0, 1)) / 86400000)
+        var jd = n + 0.0009 + lng / 360
+        var Mdeg = (357.5291 + 0.98560028 * jd) % 360
+        var Mrad = Mdeg * rad
+        var C = 1.9148 * Math.sin(Mrad) + 0.02 * Math.sin(2 * Mrad) + 0.0003 * Math.sin(3 * Mrad)
+        var L = ((Mdeg + C + 180 + 102.9372) % 360) * rad
+        var jTransit = 2451545.0 + jd + 0.0053 * Math.sin(Mrad) - 0.0069 * Math.sin(2 * L)
+        var dec = Math.asin(Math.sin(L) * Math.sin(23.44 * rad))
+        var phi = lat * rad
+        var cosH = (Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))
+        if (cosH > 1) return { polar: 'night' }
+        if (cosH < -1) return { polar: 'day' }
+        var H = Math.acos(cosH)
+        var toMs = function (j) { return (j - 2440587.5) * 86400000 }
+        return {
+          sunrise: new Date(toMs(jTransit - H / (2 * Math.PI))),
+          sunset: new Date(toMs(jTransit + H / (2 * Math.PI))),
+          polar: null,
+        }
+      }
+
+      // 天光：dawn / day / dusk / night（极昼极夜直接给 day / night）
+      function lightPhase(date, geo) {
+        if (!geo) return null
+        var st = sunTimes(date, geo.lat, geo.lng)
+        if (st.polar) return st.polar
+        var t = date.getTime(), rise = st.sunrise.getTime(), set = st.sunset.getTime(), W = 45 * 60000
+        if (t < rise - W) return 'night'
+        if (t < rise + W) return 'dawn'
+        if (t < set - W) return 'day'
+        if (t < set + W) return 'dusk'
+        return 'night'
+      }
+
+      // 钟点时段 + 天光纠正明显错位（高纬度冬季 7 点还黑着、夏季 23 点还亮着）
+      function slotFor(date, geo) {
+        var slot = slotOf(date.getHours())
+        var light = lightPhase(date, geo)
+        if (!light) return slot
+        if (slot === 'morning' && light === 'night') return 'night'
+        if (slot === 'night' && light === 'day') return 'evening'
+        return slot
+      }
+
+      var PHASE_EN = { dawn: 'dawn', day: 'day', dusk: 'dusk', night: 'night' }
+
+      // 问候词：钟点为主，但用天光纠正「刚亮/天已黑」这类明显错位
+      function helloFor(date, geo) {
+        var light = lightPhase(date, geo)
+        var h = date.getHours()
+        if (light === 'dawn' && h >= 4 && h < 11) return '天刚亮'
+        if (light === 'night' && h >= 5 && h < 8) return '天还黑着'
+        if (light === 'day' && h >= 19 && h < 23) return '天还亮着'
+        return timeGreeting(h)
+      }
+
+
       /* ── c/02-calendar.js ── */
       /* ═══════════ 日历查询（全部离线，数据在 calendar.json）═══════════ */
 
@@ -287,11 +457,8 @@
       var WEEKDAY_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
       function seasonOf(date) {
-        var m = date.getMonth() + 1
-        if (m >= 3 && m <= 5) return 'spring'
-        if (m >= 6 && m <= 8) return 'summer'
-        if (m >= 9 && m <= 11) return 'autumn'
-        return 'winter'
+        // 季节不能只看月份：南半球半年对调、热带没有冬天（见 01b-geo.js）
+        return seasonFor(date, regionGeo().lat)
       }
 
 
@@ -840,6 +1007,24 @@
       var DEFAULT_IDENTITY_EN = { name: 'Friend', title: 'Helmsman', avatar: '🧭', motto: 'Do the thing you want to do.' }
 
 
+      /* ── 地区（0.3.0 起） ── */
+      Object.assign(I18N.zh, {
+        'where.f': '地区',
+        'where.auto': '自动（按系统时区）',
+        'where.south': '南半球',
+        'where.tropics': '热带',
+        'season.spring': '春', 'season.summer': '夏', 'season.autumn': '秋', 'season.winter': '冬',
+      })
+      Object.assign(I18N.en, {
+        'where.f': 'Region',
+        'where.auto': 'Auto (system time zone)',
+        'where.south': 'Southern hemisphere',
+        'where.tropics': 'Tropics',
+        'season.spring': 'Spring', 'season.summer': 'Summer', 'season.autumn': 'Autumn', 'season.winter': 'Winter',
+      })
+      function seasonWord(season) { return T('season.' + season) }
+
+
       /* ── c/03-theme.js ── */
       /* ═══════════ 日期 → 背景卡主题（调色板 · 母题）═══════════
          每个特殊日子给一套自己的色板与母题水印；平日用当季那套。
@@ -937,8 +1122,10 @@
 
       /* 把「今天」解析成一张背景卡的全部信息 */
       function resolveMoment(date) {
+        var geo = regionGeo()
+        var hemi = hemisphereOf(geo.lat)
         var season = seasonOf(date)
-        var slot = slotOf(date.getHours())
+        var slot = slotFor(date, geo)
         var jq = jieqiOf(date)
         var fests = festivalsOf(date)
         var kind = 'season'
@@ -962,6 +1149,11 @@
         }
         if (kind === 'jieqi' && !blessSrc) {
           blessSrc = (BLESS.jieqi && BLESS.jieqi[parts[0]]) || BLESS_FALLBACK.jieqi
+        }
+        // 南半球 / 热带：节气物候文案是按北半球写的（雪、腊梅、冰花），换成当季文案
+        if (kind === 'jieqi' && hemi !== 'north') {
+          var seasonPool = (BLESS.seasons && BLESS.seasons[season]) || SEASON_BLESS_FALLBACK
+          blessSrc = seasonPool[hashStr(dayKey(date)) % seasonPool.length] || SEASON_BLESS_FALLBACK[0]
         }
         if (kind === 'season') {
           var list = (BLESS.seasons && BLESS.seasons[season]) || SEASON_BLESS_FALLBACK
@@ -1007,7 +1199,7 @@
           artKeys: (function () {
             var ks = []
             if (fests.length) ks.push({ kind: 'fest', name: fests[0] })
-            if (jq) ks.push({ kind: 'jieqi', name: jq.name })
+            if (jq && hemi === 'north') ks.push({ kind: 'jieqi', name: jq.name })
             return ks
           })(),
           line: blessSrc.line,
@@ -1019,9 +1211,14 @@
           ganzhiText: ganzhiTextLang(gz),
           monthDay: monthDayLang(date),
           weekday: weekdayOf(date),
-          nextJq: nextNamed(nextJieqi(date), 'jieqi'),
+          nextJq: hemi === 'north' ? nextNamed(nextJieqi(date), 'jieqi') : null,
           nextFest: nextNamed(nextFestival(date), 'fest'),
           prevJq: prevJieqi(date),
+          hello: UI_LANG === 'en' ? greetingOf(date.getHours()) : helloFor(date, geo),
+          where: {
+            name: geo.name, en: geo.en, tz: geo.tz, lat: geo.lat, lng: geo.lng,
+            hemi: hemi, manual: geo.manual, light: lightPhase(date, geo),
+          },
         }
       }
 
@@ -1515,6 +1712,7 @@
         '  font-family:var(--wb-serif);font-size:15.5px;line-height:1.82;color:var(--wb-ink);letter-spacing:.02em}',
         '.wb-fortune-note{margin-top:7px;font-size:11px;line-height:1.6;color:var(--wb-ink-faint);letter-spacing:.01em}',
         '.wb-bless{margin-top:11px;font-size:12.5px;line-height:1.78;color:var(--wb-ink-soft);letter-spacing:.01em}',
+        '.wb-region{color:var(--wb-ink-soft);opacity:.85;font-weight:400}',
         '.wb-ahead{margin-top:12px;padding:9px 11px;border-radius:12px;border:1px dashed rgba(0,0,0,.14);background:rgba(255,255,255,.3);display:flex;flex-direction:column;gap:5px}',
         '.wb-root[data-tone="dark"] .wb-ahead{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.05)}',
         '.wb-ahead-row{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.5}',
@@ -1791,13 +1989,23 @@
         )
       }
 
+      function regionHint(m) {
+        var w = m.where
+        if (!w) return ''
+        if (w.manual) return UI_LANG === 'en' ? (w.en || w.name) : w.name
+        if (w.hemi === 'south') return T('where.south')
+        if (w.hemi === 'tropical') return T('where.tropics')
+        return ''
+      }
+
       function HeaderMeta(props) {
         var m = props.moment
         var special = m.kind !== 'season'
         return h('div', { className: 'wb-head' },
           h('div', { className: 'wb-chip' }, motifSvg(m.theme.motif, 22)),
           h('div', { className: 'wb-meta' },
-            h('div', { className: 'wb-meta-top' }, m.monthDay + ' · ' + m.weekday),
+            h('div', { className: 'wb-meta-top' }, m.monthDay + ' · ' + m.weekday,
+              regionHint(m) ? h('span', { className: 'wb-region' }, ' · 🌏 ' + regionHint(m)) : null),
             h('div', { className: 'wb-meta-sub' },
               h('span', null, m.lunarText || '——'),
               h('span', { className: 'wb-sep' }, '·'),
@@ -2142,6 +2350,21 @@
                 h('span', { className: 'wb-select-caret' }, '▾')
               )
             ),
+            h('div', { className: 'wb-field' },
+              h('label', null, T('where.f')),
+              h('div', { className: 'wb-select-wrap' },
+                h('select', {
+                  className: 'wb-select', value: regionPref(),
+                  onChange: function (e) { if (props.onRegion) props.onRegion(e.target.value) },
+                },
+                  h('option', { key: 'auto', value: 'auto' }, T('where.auto')),
+                  REGION_CITIES.map(function (c) {
+                    return h('option', { key: c.id, value: c.id }, UI_LANG === 'en' ? c.en : c.name)
+                  })
+                ),
+                h('span', { className: 'wb-select-caret' }, '▾')
+              )
+            ),
             h('label', { className: 'wb-toggle' },
               h('input', {
                 type: 'checkbox', checked: !!behavior.autoShow,
@@ -2259,7 +2482,7 @@
         }, [])
 
         var open = ui.phase !== 'closed'
-        var moment = useMemo(function () { return resolveDay(new Date(), ui.events) }, [ui.phase, ui.tick, ui.events, ui.lang])
+        var moment = useMemo(function () { return resolveDay(new Date(), ui.events) }, [ui.phase, ui.tick, ui.events, ui.lang, ui.region])
         var now = new Date()
 
         var nodes = [h('style', { key: 'css' }, WB_CSS)]
@@ -2275,7 +2498,8 @@
           } else if (ui.phase === 'identity') {
             view = h(IdentityView, {
               key: 'identity', moment: moment, identity: ui.identity, behavior: ui.behavior, closing: closing, notice: ui.notice,
-              onClose: ui.close, onSave: ui.saveIdentity, onBehavior: ui.saveBehavior, onEvents: ui.openEvents, onLang: ui.saveLang,
+              onClose: ui.close, onSave: ui.saveIdentity, onBehavior: ui.saveBehavior, onEvents: ui.openEvents,
+              onLang: ui.saveLang, onRegion: ui.saveRegion,
               onSaved: function () { ui.set({ phase: 'greet', closing: false }) },
             })
           } else if (ui.phase === 'events') {
@@ -2518,6 +2742,7 @@
         events: loadEvents(),
         notice: null,         // 存储失败等提示文案（null = 不显示）
         lang: UI_LANG,
+        region: regionPref(),
         listeners: [],
 
         sub: function (fn) {
@@ -2601,12 +2826,18 @@
           ui.lang = l
           ui.set({ lang: l })
         },
+        saveRegion: function (v) {
+          var id = v || 'auto'
+          lsSet(LS_REGION, id)
+          ui.region = id
+          ui.set({ region: id })
+        },
       }
 
       /* 控制台 / 其他插件可以这样拿：window.__dshWishBubble */
       if (!window.__dshWishBubble) {
         window.__dshWishBubble = {
-          version: '0.1.0',
+          version: '0.3.0',
           open: function () { ui.open() },
           close: function () { ui.close() },
           openIdentity: function () { ui.openIdentity() },
@@ -2640,9 +2871,13 @@
           setBehavior: function (b) { ui.saveBehavior(b) },
           today: function () { return resolveDay(new Date(), ui.events) },
           drawFortune: function () { return randomFortune(null) },
+          getRegion: function () { return regionPref() },
+          setRegion: function (v) { ui.saveRegion(v) },
+          where: function () { return regionGeo() },
           state: function () {
             return {
               phase: ui.phase, shown: ui.shown, tone: ui.tone,
+              region: regionPref(), where: regionGeo(),
               identity: Object.assign({}, ui.identity),
               behavior: Object.assign({}, ui.behavior),
               events: ui.events.length,

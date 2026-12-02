@@ -78,9 +78,37 @@ const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '
 const JIEQI = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
   '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至']
 
+// 宿主侧按进程时区估一个纬度，供季节（南北半球）判断
+const TZ_LAT = {
+  'Asia/Shanghai': 31.2, 'Asia/Hong_Kong': 22.3, 'Asia/Taipei': 25, 'Asia/Tokyo': 35.7,
+  'Asia/Seoul': 37.6, 'Asia/Singapore': 1.35, 'Asia/Bangkok': 13.8, 'Asia/Kolkata': 28.6,
+  'Asia/Dubai': 25.2, 'Europe/London': 51.5, 'Europe/Paris': 48.9, 'Europe/Berlin': 52.5,
+  'Europe/Moscow': 55.8, 'America/New_York': 40.7, 'America/Chicago': 41.9,
+  'America/Los_Angeles': 34.1, 'America/Vancouver': 49.3, 'America/Toronto': 43.7,
+  'America/Sao_Paulo': -23.5, 'America/Argentina/Buenos_Aires': -34.6,
+  'Australia/Sydney': -33.9, 'Australia/Melbourne': -37.8, 'Australia/Brisbane': -27.5,
+  'Australia/Perth': -31.9, 'Pacific/Auckland': -36.8, 'Africa/Johannesburg': -26.2,
+}
+function geoNow(d) {
+  let tz = ''
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) { /* 无 Intl */ }
+  const lat = TZ_LAT[tz] == null ? 35 : TZ_LAT[tz]
+  const hemi = lat <= -10 ? 'south' : lat >= 10 ? 'north' : 'tropical'
+  const date = d || new Date()
+  const m = date.getMonth() + 1
+  const base = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'
+  const season = hemi === 'south'
+    ? { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' }[base]
+    : hemi === 'tropical' && base === 'winter' ? 'autumn' : base
+  return { region: 'auto', tz, lat, hemi, season }
+}
 function seasonOf(d) {
   const m = d.getMonth() + 1
-  return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'
+  const base = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'
+  const hemi = geoNow(d).hemi
+  if (hemi === 'south') return { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' }[base]
+  if (hemi === 'tropical' && base === 'winter') return 'autumn'
+  return base
 }
 function slotOf(hour) {
   return hour >= 5 && hour < 11 ? 'morning' : hour >= 11 && hour < 17 ? 'afternoon'
@@ -234,6 +262,7 @@ function todaySnapshot(now = new Date()) {
     lunar: lunarText(now),
     ganzhi: ganzhiOf(now),
     season: seasonKey,
+    where: geoNow(now),
     slot,
     slotLabel: SLOT_LABEL[slot],
     jieqiToday: jq || null,
@@ -523,8 +552,14 @@ function mountPrompt(ctx) {
           const bits = ['今天 ' + t.solar + ' ' + t.weekday]
           if (t.lunar) bits.push('农历' + t.lunar)
           if (t.ganzhi) bits.push(t.ganzhi)
-          if (t.jieqiToday) bits.push('节气·' + t.jieqiToday)
-          else if (t.jieqiNext) bits.push('距' + t.jieqiNext.name + ' ' + t.jieqiNext.days + ' 天')
+          const north = !t.where || t.where.hemi === 'north'
+          if (north) {
+            if (t.jieqiToday) bits.push('节气·' + t.jieqiToday)
+            else if (t.jieqiNext) bits.push('距' + t.jieqiNext.name + ' ' + t.jieqiNext.days + ' 天')
+          }
+          if (t.where && (t.where.region !== 'auto' || t.where.hemi !== 'north')) {
+            bits.push('地区·' + (t.where.region || 'auto') + '（' + t.where.season + '）')
+          }
           if (t.festivalToday) bits.push('节日·' + t.festivalToday)
           if (t.reminderNote) bits.push('提醒：' + t.reminderNote)
           else if (t.upcoming.length) bits.push('提醒：' + t.upcoming.map((u) => u.days + '天后' + u.title).join('、'))

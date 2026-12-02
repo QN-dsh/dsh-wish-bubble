@@ -43,6 +43,7 @@ var ui = {
   events: loadEvents(),
   notice: null,         // 存储失败等提示文案（null = 不显示）
   lang: UI_LANG,
+  region: regionPref(),
   listeners: [],
 
   sub: function (fn) {
@@ -126,12 +127,18 @@ var ui = {
     ui.lang = l
     ui.set({ lang: l })
   },
+  saveRegion: function (v) {
+    var id = v || 'auto'
+    lsSet(LS_REGION, id)
+    ui.region = id
+    ui.set({ region: id })
+  },
 }
 
 /* 控制台 / 其他插件可以这样拿：window.__dshWishBubble */
 if (!window.__dshWishBubble) {
   window.__dshWishBubble = {
-    version: '0.1.0',
+    version: '0.3.0',
     open: function () { ui.open() },
     close: function () { ui.close() },
     openIdentity: function () { ui.openIdentity() },
@@ -165,9 +172,13 @@ if (!window.__dshWishBubble) {
     setBehavior: function (b) { ui.saveBehavior(b) },
     today: function () { return resolveDay(new Date(), ui.events) },
     drawFortune: function () { return randomFortune(null) },
+    getRegion: function () { return regionPref() },
+    setRegion: function (v) { ui.saveRegion(v) },
+    where: function () { return regionGeo() },
     state: function () {
       return {
         phase: ui.phase, shown: ui.shown, tone: ui.tone,
+        region: regionPref(), where: regionGeo(),
         identity: Object.assign({}, ui.identity),
         behavior: Object.assign({}, ui.behavior),
         events: ui.events.length,
